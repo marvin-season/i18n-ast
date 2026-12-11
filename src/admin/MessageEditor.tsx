@@ -24,16 +24,20 @@ export default function MessageEditor({
   return (
     <aside
       id="message-editor"
-      className="min-w-0 self-start rounded-lg border border-line bg-white p-4 sm:p-5"
+      className="min-w-0 self-start rounded-xl border border-line bg-white p-4 sm:p-5 shadow-xs"
       aria-labelledby="editor-title"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="editor-title" className="text-base font-semibold" tabIndex={-1}>
+      <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
+        <h2
+          id="editor-title"
+          className="text-lg font-semibold tracking-tight"
+          tabIndex={-1}
+        >
           {id ? "编辑词条" : "新增词条"}
         </h2>
         <button
           type="button"
-          className="text-sm text-muted hover:text-ink"
+          className="text-sm text-muted hover:text-ink rounded-md px-2 py-1 hover:bg-paper"
           onClick={onClose}
           disabled={busy}
         >
@@ -50,7 +54,7 @@ export default function MessageEditor({
         <label className="block space-y-1.5 text-sm font-medium">
           <span className="block">原文 · 简体中文</span>
           <textarea
-            className={field}
+            className={field + " leading-6"}
             rows={2}
             required
             readOnly={hasReferences}
@@ -74,7 +78,7 @@ export default function MessageEditor({
         <label className="block space-y-1.5 text-sm font-medium">
           <span className="block">英文译文</span>
           <textarea
-            className={field}
+            className={field + " leading-6"}
             rows={3}
             value={draft.en}
             onChange={(event) => setDraft({ ...draft, en: event.target.value })}
