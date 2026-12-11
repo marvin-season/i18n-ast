@@ -213,7 +213,9 @@ function DemoExamples() {
             ),
           })}
         </p>
+        
       </details>
+      <p>{t("怎样更新页面译文？")}</p>
     </div>
   );
 }
