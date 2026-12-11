@@ -218,9 +218,6 @@ function DemoExamples() {
           </Trans>
         </p>
       </details>
-      <p>
-        <Trans>怎样更新页面译文？</Trans>
-      </p>
     </div>
   );
 }

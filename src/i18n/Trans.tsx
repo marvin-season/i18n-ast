@@ -14,7 +14,7 @@ import {
   placeholderPattern,
   validateTranslation,
 } from "./message.ts";
-import { parseRichMessage, type RichPart } from "./rich-message.ts";
+import type { RichPart } from "./rich-message.ts";
 
 function renderValue(value: ReactNode) {
   return typeof value === "boolean" ? String(value) : (value ?? "");
@@ -22,10 +22,6 @@ function renderValue(value: ReactNode) {
 
 export function TransValue({ value }: { name: string; value: ReactNode }) {
   return renderValue(value);
-}
-
-export function transValue(name: string, value: ReactNode) {
-  return <TransValue name={name} value={value} />;
 }
 
 export function Trans({
@@ -80,14 +76,10 @@ export function Trans({
     nest: false,
     skipInterpolation: true,
   });
-  if (translation && translation !== source) {
-    try {
-      validateTranslation(source, translation);
-      const { parts, tags } = parseRichMessage(translation);
-      if (tags.size === elements.length) return render(parts);
-    } catch {
-      // An invalid resource can still fall back to the source JSX.
-    }
+  if (!translation || translation === source) return <>{children}</>;
+  try {
+    return render(validateTranslation(source, translation));
+  } catch {
+    return <>{children}</>;
   }
-  return render(parseRichMessage(source).parts);
 }

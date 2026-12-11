@@ -11,6 +11,8 @@ import {
 } from "../src/i18n/message.ts";
 import type { ExtractedMessage } from "../src/i18n/catalog.ts";
 
+const translationModule = "@/i18n";
+
 function isProjectImport(path: NodePath, name: string, importedName: string) {
   const binding = path.scope.getBinding(name)?.path;
   if (
@@ -22,7 +24,7 @@ function isProjectImport(path: NodePath, name: string, importedName: string) {
   const imported = binding.node.imported;
   return (
     (imported.type === "Identifier" ? imported.name : imported.value) ===
-      importedName && binding.parentPath.node.source.value === "@/i18n"
+      importedName && binding.parentPath.node.source.value === translationModule
   );
 }
 
@@ -117,7 +119,7 @@ function extractTrans(
 
   function readText(value: string) {
     if (/\{\{|\}\}|<\/?\d+(?:\/|>)/.test(value)) {
-      throw new Error("<Trans> 中的占位符由 JSX 和 transValue() 生成。");
+      throw new Error("<Trans> 中的占位符由 JSX 生成。");
     }
     return value;
   }
@@ -144,25 +146,7 @@ function extractTrans(
             variables.push({ name, start: start!, end: end! });
             return `{{${name}}}`;
           }
-          if (expression.isCallExpression()) {
-            const callee = expression.get("callee");
-            if (
-              callee.isIdentifier() &&
-              isProjectImport(callee, callee.node.name, "transValue")
-            ) {
-              const name = literal(expression.node.arguments[0]);
-              if (
-                name &&
-                /^[a-zA-Z_]\w*$/.test(name) &&
-                expression.node.arguments.length === 2 &&
-                expression.node.arguments[1].type !== "SpreadElement"
-              ) {
-                return `{{${name}}}`;
-              }
-              throw new Error("transValue() 须传入占位符名称字面量和动态值。");
-            }
-          }
-          throw new Error("<Trans> 中请使用变量名或 transValue() 传入动态值。");
+          throw new Error("<Trans> 中请先将动态值赋给变量，再使用变量名。");
         }
         if (child.isJSXElement() || child.isJSXFragment())
           return readElement(child);
@@ -229,6 +213,8 @@ function parseSource(code: string, file: string) {
 }
 
 export function transformTrans(code: string, file: string) {
+  // Escaped import specifiers still need to be decoded by Babel.
+  if (!code.includes(translationModule) && !code.includes("\\")) return code;
   const ast = parseSource(code, file);
   const edits: { start: number; end: number; text: string }[] = [];
   let marker: string | undefined;

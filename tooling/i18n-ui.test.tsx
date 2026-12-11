@@ -26,13 +26,13 @@ function LanguageSelector() {
 }
 
 function RichSentence() {
-  const { t } = useTranslation();
+  const name = "张三";
+  const count = 0;
   return (
     <p>
-      {t("你好，{{name}}。当前数字：{{count}}", {
-        name: <span className="highlight">张三</span>,
-        count: 0,
-      })}
+      <Text>
+        你好，<span className="highlight">{name}</span>。当前数字：{count}
+      </Text>
     </p>
   );
 }
@@ -54,6 +54,20 @@ it("places styled values and numbers in the published sentence order", () => {
   expect(html).toBe(
     '<p>0 changes for <span class="highlight">张三</span> &lt;today&gt;.</p>',
   );
+});
+
+it("renders the source when an older translation introduces a numbered tag", () => {
+  const source = "词库管理";
+  const html = renderToStaticMarkup(
+    <TranslationProvider
+      initialLocale="en"
+      messages={{ zh: {}, en: { [messageId(source)]: "<0>Catalog</0>" } }}
+    >
+      <Text>词库管理</Text>
+    </TranslationProvider>,
+  );
+
+  expect(html).toBe(source);
 });
 
 it("reorders inline JSX and translates its children using the extracted source", () => {

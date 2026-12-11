@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   mergeExtraction,
@@ -9,7 +12,7 @@ import {
   type Catalog,
 } from "../src/i18n/catalog.ts";
 import { messageId, validateTranslation } from "../src/i18n/message.ts";
-import { extractFile } from "./extract.ts";
+import { extractFile, scanSources, transformTrans } from "./extract.ts";
 
 const emptyCatalog: Catalog = { schemaVersion: 1, messages: {}, revisions: [] };
 
@@ -103,12 +106,56 @@ describe("translation extraction", () => {
       },
     ]);
     expect(diagnostics).toEqual([
-      "src/Greeting.tsx:7:17 <Trans> 中请使用变量名或 transValue() 传入动态值。",
+      "src/Greeting.tsx:7:17 <Trans> 中请先将动态值赋给变量，再使用变量名。",
     ]);
+  });
+
+  it("aggregates separate JSX locations for the same source", () => {
+    const root = mkdtempSync(join(tmpdir(), "i18n-references-"));
+    try {
+      mkdirSync(join(root, "src"));
+      const file = "src/Example.tsx";
+      writeFileSync(
+        join(root, file),
+        [
+          'import { Trans } from "@/i18n";',
+          "const first = <Trans>词库管理</Trans>;",
+          "const second = <Trans>词库管理</Trans>;",
+        ].join("\n"),
+      );
+      const { messages, diagnostics } = scanSources(root);
+      expect(diagnostics).toEqual([]);
+      expect(messages.size).toBe(1);
+      expect(messages.get(messageId("词库管理"))?.references).toEqual([
+        { file, line: 2, column: 15 },
+        { file, line: 3, column: 16 },
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("recognizes escaped imports when skipping unrelated JSX modules", () => {
+    const code = String.raw`import { Trans } from "@/\u006918n"; const text = <Trans>你好，{name}</Trans>;`;
+    expect(transformTrans(code, "src/Example.tsx")).toContain(
+      'name={"name"} value={name}',
+    );
   });
 });
 
 describe("published translations", () => {
+  it("rejects numbered tags added to a plain source when saving a translation", () => {
+    expect(() =>
+      saveMessage(emptyCatalog, undefined, {
+        source: "词库管理",
+        meaning: "",
+        en: "<0>Catalog</0>",
+        references: [],
+        archived: false,
+      }),
+    ).toThrow("译文须保留原文中的编号标签");
+  });
+
   it("preserves the original component tags and checks their nesting", () => {
     const source = "<0>使用<1>指南</1></0><2/>";
     expect(() =>
