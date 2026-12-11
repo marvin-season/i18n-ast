@@ -1,8 +1,11 @@
+"use client";
+
+import Link from "next/link";
+
 import { useState } from "react";
 import { useTranslation } from "@/i18n";
-import { revision } from "virtual:i18n-messages";
 
-export default function App() {
+export default function App({ revision }: { revision: number }) {
   const { t, language, changeLanguage } = useTranslation();
   const [count, setCount] = useState(0);
   const name = t(`张三`);
@@ -26,12 +29,12 @@ export default function App() {
             <option value="zh">简体中文</option>
             <option value="en">English</option>
           </select>
-          <a
-            href="./admin.html"
+          <Link
+            href="/admin"
             className="font-medium text-accent underline-offset-4 hover:underline"
           >
             {t("词库管理")}
-          </a>
+          </Link>
         </div>
       </header>
       <section className="py-12">

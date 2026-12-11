@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Next.js and local i18n data
+.next/
+next-env.d.ts
+*.tsbuildinfo
+/data/
+/src/i18n/generated/

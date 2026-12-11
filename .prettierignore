@@ -6,3 +6,6 @@ storybook-static
 .yarn
 
 *-lock.yaml
+next-env.d.ts
+data
+src/i18n/generated

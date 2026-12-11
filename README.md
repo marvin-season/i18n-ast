@@ -1,8 +1,8 @@
 # i18n AST
 
-在 React 组件里直接写原文。Babel 扫描显式的翻译调用，词库管理页维护译文，Vite 打包时生成供 i18next 使用的各语言 JSON。
+在 Next.js 页面里直接写原文。Babel 提取词条，词库管理页在本地 SQLite 中维护译文，构建程序导出 JSON 并注入 react-i18next。
 
-## 开始使用
+## 启动
 
 使用 Node.js 22.18+ 的 22.x 或 24.11+，以及项目声明的 pnpm 版本。
 
@@ -11,7 +11,7 @@ pnpm install
 pnpm i18n-setup
 ```
 
-`pnpm i18n-setup` 会同步源码词条并启动 Vite。首页演示中英文切换，`/admin.html` 是词库管理页。仓库自带一份已发布的中英文示例词库。
+首页演示中英文切换，`/admin` 管理词条。服务默认监听 `127.0.0.1:3000`。程序首次创建 `data/i18n.sqlite` 时会导入 `catalog/seed.json` 中的词条和历史版本。已有数据库会保留其内容。需要迁入其他旧词库时，可用 `I18N_SEED` 指定旧 JSON，用 `I18N_DB` 指定新数据库的位置。
 
 ## 在源码中声明词条
 
@@ -35,16 +35,16 @@ function Greeting({ name }: { name: string }) {
 
 ## 编辑和发布
 
-1. 修改源码后运行 `pnpm i18n:sync`，将词条和引用同步到 `catalog/messages.json`。
-2. 打开 `/admin.html`，选择项目中的 `catalog/messages.json`。支持本地写入的浏览器可以直接通过「打开词库」保存。也可以用「导入 JSON」编辑，再下载词库并替换项目文件。
-3. 「保存词条」保存草稿并校验占位符。「发布词库」生成一个新版本。清空英文译文并发布后，页面会回退到中文。后台可以预建词条，也可以归档或删除已经没有源码引用的词条。
-4. `pnpm build` 默认读取最新已发布版本，生成 `dist/locales/zh.json` 和 `dist/locales/en.json`。`I18N_REVISION=1 pnpm build` 使用指定版本，版本 0 代表仅使用源码原文。构建会报告缺译位置，公开页面通过 react-i18next 读取产物。
+1. 修改源码后运行 `pnpm i18n:sync`，把词条和引用位置同步到 SQLite。
+2. 打开 `/admin`。保存词条时，服务端校验占位符并写入数据库。后台可以预先新增词条，也可以归档或删除没有源码引用的词条。
+3. 「发布词库」在数据库内生成新版本。刷新首页即可加载最新发布的译文，无需重启或重新导出。未发布的草稿只在后台可见，缺少英文译文时页面显示中文原文。
+4. `pnpm build` 将词库导出为 `src/i18n/generated/messages.json` 并打包。运行 `I18N_REVISION=1 pnpm build` 可让首页始终使用打包时固定的版本，版本 0 仅使用源码原文。
 
-词库是本地文件，项目可通过 Git 同步该文件。在另一个进程同步词条后，管理页可重新打开文件以加载最新内容。同步和构建默认读取项目词库，也可用 `I18N_CATALOG` 指定备用文件路径。
+SQLite 与生成的 JSON 都是本地文件。使用 `I18N_DB` 指定其他数据库路径时，启动、同步和构建命令应使用同一路径。
 
 ```sh
 pnpm lint
 pnpm test
 pnpm build
-pnpm preview
+pnpm start
 ```
