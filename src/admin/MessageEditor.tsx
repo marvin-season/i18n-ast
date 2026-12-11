@@ -24,13 +24,13 @@ export default function MessageEditor({
   return (
     <aside
       id="message-editor"
-      className="min-w-0 self-start rounded-xl border border-line bg-white p-4 sm:p-5 shadow-xs"
+      className="min-w-0 self-start rounded-xl border border-line bg-white p-4 sm:p-5 shadow-xs lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto"
       aria-labelledby="editor-title"
     >
       <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
         <h2
           id="editor-title"
-          className="text-lg font-semibold tracking-tight"
+          className="text-lg font-semibold tracking-tight scroll-mt-28 sm:scroll-mt-20"
           tabIndex={-1}
         >
           {id ? "编辑词条" : "新增词条"}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Message } from "../i18n/catalog.ts";
 import type { CatalogAction, CatalogView } from "../i18n/catalog-view.ts";
 import MessageEditor, { type EditorSelection } from "./MessageEditor.tsx";
@@ -20,6 +20,7 @@ const emptyMessage: Message = {
   archived: false,
 };
 type Filter = "all" | "missing" | "translated" | "archived";
+const pageSizes = [10, 20, 50];
 
 function translationStatus(message: Message, published: string | undefined) {
   if (message.archived) return { state: "archived", text: "已归档" };
@@ -33,14 +34,18 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
   const [catalog, setCatalog] = useState(initial);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [editor, setEditor] = useState<EditorSelection>();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const tableRef = useRef<HTMLTableElement>(null);
 
   const messages = Object.entries(catalog.messages);
   const revision = catalog.revision;
   const needle = query.trim().toLowerCase();
+  const hasFilters = Boolean(needle) || filter !== "all";
   const rows = messages.filter(([, message]) => {
     if (filter === "archived" ? !message.archived : message.archived)
       return false;
@@ -53,6 +58,19 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
       ...message.references.map(({ file }) => file),
     ].some((value) => value.toLowerCase().includes(needle));
   });
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const startIndex = (currentPage - 1) * pageSize;
+  const endIndex = Math.min(startIndex + pageSize, rows.length);
+  const pageRows = rows.slice(startIndex, endIndex);
+
+  if (page !== currentPage) setPage(currentPage);
+
+  function goToPage(nextPage: number) {
+    setPage(nextPage);
+    tableRef.current?.focus({ preventScroll: true });
+    tableRef.current?.scrollIntoView({ block: "start" });
+  }
 
   async function update(command?: CatalogAction, title = "已刷新词库") {
     setBusy(true);
@@ -112,12 +130,14 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
             <span aria-hidden="true">←</span>
             返回演示
           </Link>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-            词库管理
-          </h1>
-          <p className="mt-2 text-sm text-muted tabular-nums">
-            已发布 v{revision?.version ?? 0}
-          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+              词库管理
+            </h1>
+            <p className="text-sm text-muted tabular-nums rounded-full border border-line bg-white px-2.5 py-1">
+              已发布 v{revision?.version ?? 0}
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
           <button
@@ -155,21 +175,27 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
 
       <section
         aria-label="词条筛选"
-        className="flex flex-wrap items-center gap-2 py-5"
+        className="flex flex-wrap items-center gap-2 py-2 sm:gap-3 sticky top-0 z-30 bg-paper sm:h-20 sm:flex-nowrap sm:py-0"
       >
         <input
           type="search"
           aria-label="搜索原文、译文、语义或文件"
           placeholder="搜索文案、语义或路径"
-          className={field + " min-w-0 sm:max-w-sm flex-1 max-sm:flex-none"}
+          className={field + " min-w-0 sm:max-w-md flex-1 max-sm:flex-none"}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setPage(1);
+          }}
         />
         <select
           aria-label="翻译状态"
           className="rounded-lg border border-line bg-white px-3.5 py-2 text-sm min-w-0 max-sm:flex-1 min-h-10"
           value={filter}
-          onChange={(event) => setFilter(event.target.value as Filter)}
+          onChange={(event) => {
+            setFilter(event.target.value as Filter);
+            setPage(1);
+          }}
         >
           <option value="all">全部活跃词条</option>
           <option value="missing">待翻译 · 英文</option>
@@ -178,31 +204,28 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
         </select>
         <button
           type="button"
-          className={secondaryButton}
+          className={secondaryButton + " sm:ml-auto"}
           disabled={busy}
           onClick={() => edit({ message: emptyMessage })}
         >
           新增词条
         </button>
-        <p className="text-sm text-muted sm:ml-auto tabular-nums max-sm:w-full max-sm:pt-1">
-          {rows.length} 条词条
-        </p>
       </section>
       <div
-        className={
-          editor
-            ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)]"
-            : "grid gap-4"
-        }
+        data-editing={Boolean(editor)}
+        className="grid gap-4 lg:data-[editing=true]:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)]"
       >
         <div className="order-2 min-w-0 self-start rounded-xl border border-line bg-white lg:order-first shadow-xs">
           <table
-            className="w-full table-fixed border-collapse text-left text-sm max-sm:block"
+            ref={tableRef}
+            id="catalog-table"
+            tabIndex={-1}
+            className="w-full table-fixed border-collapse text-left text-sm max-sm:block scroll-mt-28 rounded-t-xl sm:scroll-mt-20"
             role="table"
             aria-label="词条列表"
           >
             <thead
-              className="border-b border-line bg-paper/70 text-muted max-sm:sr-only"
+              className="border-b border-line bg-paper text-muted max-sm:sr-only sm:sticky sm:top-20 sm:z-20 sm:shadow-[0_1px_0_var(--color-line)]"
               role="rowgroup"
             >
               <tr role="row">
@@ -214,14 +237,14 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                   原文 / 语义
                 </th>
                 <th
-                  className="w-[33%] px-4 py-3 font-medium text-xs"
+                  className="px-4 py-3 font-medium text-xs"
                   scope="col"
                   role="columnheader"
                 >
                   英文译文
                 </th>
                 <th
-                  className="px-4 py-3 font-medium text-xs"
+                  className="px-4 py-3 font-medium text-xs w-24 sm:max-lg:px-2"
                   scope="col"
                   role="columnheader"
                 >
@@ -240,12 +263,13 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
               className="divide-y divide-line max-sm:block"
               role="rowgroup"
             >
-              {rows.map(([id, message]) => {
+              {pageRows.map(([id, message]) => {
                 const status = translationStatus(message, revision?.en[id]);
                 return (
                   <tr
                     key={id}
-                    className={`max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-y-2 max-sm:px-4 max-sm:py-3 max-sm:first:rounded-t-xl max-sm:last:rounded-b-xl ${editor?.id === id ? "bg-accent-soft" : "hover:bg-paper/60"}`}
+                    data-editing={editor?.id === id}
+                    className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-y-2 max-sm:px-4 max-sm:py-3 max-sm:first:rounded-t-xl data-[editing=true]:bg-accent-soft data-[editing=false]:hover:bg-paper/60"
                     role="row"
                   >
                     <td
@@ -271,7 +295,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                       >
                         英文译文
                       </span>
-                      {message.en || <span className="text-muted">—</span>}
+                      {message.en || <span className="text-muted">未填写</span>}
                     </td>
                     <td
                       className="px-4 py-3 align-top whitespace-nowrap text-muted max-sm:self-center max-sm:p-0 sm:max-lg:px-2"
@@ -309,14 +333,87 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                     className="px-4 py-12 text-center text-muted max-sm:block"
                     role="cell"
                   >
-                    {needle || filter !== "all"
+                    {hasFilters
                       ? "没有符合筛选条件的词条。"
                       : "运行 pnpm i18n:sync 导入源码词条，或点击新增词条。"}
+                    {hasFilters && (
+                      <button
+                        type="button"
+                        className="mx-auto mt-3 block min-h-9 rounded-md px-3 font-medium text-accent hover:bg-accent-soft"
+                        onClick={() => {
+                          setQuery("");
+                          setFilter("all");
+                          setPage(1);
+                        }}
+                      >
+                        清除筛选
+                      </button>
+                    )}
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+          <footer
+            data-paginated={pageCount > 1}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-b-xl border-t border-line bg-paper px-4 py-3 text-sm bottom-0 z-10 data-[paginated=true]:sticky max-sm:gap-y-2 max-sm:py-2"
+          >
+            <p
+              className="text-muted tabular-nums max-sm:w-full"
+              aria-live="polite"
+            >
+              {rows.length
+                ? `第 ${startIndex + 1}–${endIndex} 条，共 ${rows.length} 条`
+                : "共 0 条"}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:w-full max-sm:justify-between">
+              <select
+                aria-label="每页条数"
+                className="min-h-10 rounded-lg border border-line bg-white px-2 py-2 text-sm"
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setPage(1);
+                }}
+              >
+                {pageSizes.map((size) => (
+                  <option key={size} value={size}>
+                    {size} 条/页
+                  </option>
+                ))}
+              </select>
+              {pageCount > 1 && (
+                <nav
+                  aria-label="词条分页"
+                  className="flex items-center gap-1.5 sm:gap-2"
+                >
+                  <button
+                    type="button"
+                    className={secondaryButton}
+                    aria-controls="catalog-table"
+                    disabled={currentPage === 1}
+                    onClick={() => goToPage(currentPage - 1)}
+                  >
+                    上一页
+                  </button>
+                  <span className="min-w-10 text-center text-muted tabular-nums whitespace-nowrap">
+                    <span className="sr-only">第 </span>
+                    {currentPage} / {pageCount}
+                    <span className="sr-only"> 页</span>
+                  </span>
+                  <button
+                    type="button"
+                    className={secondaryButton}
+                    aria-controls="catalog-table"
+                    disabled={currentPage === pageCount}
+                    onClick={() => goToPage(currentPage + 1)}
+                  >
+                    下一页
+                  </button>
+                </nav>
+              )}
+            </div>
+          </footer>
         </div>
         {editor && (
           <MessageEditor

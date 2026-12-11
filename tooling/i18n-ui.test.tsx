@@ -160,6 +160,31 @@ describe("catalog layout", () => {
     expect(html).toContain(">编辑</button>");
   });
 
+  it("renders only the first page of active messages and shows the total", () => {
+    const messages = Object.fromEntries(
+      Array.from({ length: 22 }, (_, index) => {
+        const source = `示例词条 ${index + 1}`;
+        return [
+          messageId(source),
+          { ...referenced, source, archived: index === 0 },
+        ];
+      }),
+    );
+    const html = renderToStaticMarkup(
+      <CatalogAdmin
+        initial={{ editVersion: 1, messages, revision: undefined }}
+      />,
+    );
+
+    expect(html.match(/>编辑<\/button>/g)).toHaveLength(20);
+    expect(html).not.toContain("示例词条 1<");
+    expect(html).toContain("示例词条 21<");
+    expect(html).not.toContain("示例词条 22<");
+    expect(html).toContain("第 1–20 条，共 21 条");
+    expect(html).toContain('disabled="">上一页</button>');
+    expect(html).toContain('aria-controls="catalog-table">下一页</button>');
+  });
+
   it("shows source references and keeps referenced metadata read-only", () => {
     const html = renderToStaticMarkup(
       <MessageEditor
