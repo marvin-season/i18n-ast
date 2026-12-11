@@ -1,4 +1,3 @@
-import { runInNewContext } from "node:vm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import CatalogAdmin from "../src/admin/CatalogAdmin.tsx";
@@ -6,7 +5,6 @@ import MessageEditor from "../src/admin/MessageEditor.tsx";
 import RootLayout from "../src/app/layout.tsx";
 import { useTranslation } from "../src/i18n/index.ts";
 import TranslationProvider from "../src/i18n/TranslationProvider.tsx";
-import { localeCookieName } from "../src/i18n/locale-preference.ts";
 import { messageId } from "../src/i18n/message.ts";
 
 const { cookies } = vi.hoisted(() => ({ cookies: vi.fn() }));
@@ -81,51 +79,21 @@ describe("language preference", () => {
       expect(html).toContain(
         `<option value="${locale}" selected="">${option}</option>`,
       );
-      expect(html).not.toContain("localStorage.getItem");
     },
   );
 
-  it.each([true, false])(
-    "migrates legacy English when cookies are accepted: %s",
-    async (allowed) => {
-      cookies.mockResolvedValue({ get: () => undefined });
+  it.each([undefined, "fr"])(
+    "defaults to Chinese when the locale cookie is %s",
+    async (value) => {
+      cookies.mockResolvedValue({
+        get: () => (value === undefined ? undefined : { value }),
+      });
       const html = renderToStaticMarkup(
         await RootLayout({ children: <p>首页</p> }),
       );
-      const head = html.split("<body>")[0];
-      const script = head.match(/<script>([\s\S]*?)<\/script>/)?.[1];
-      expect(script).toBeDefined();
-      expect(head).toContain('<style id="locale-migration-style"></style>');
 
-      let cookie = "";
-      const insertRule = vi.fn();
-      const document = {
-        documentElement: { lang: "zh" },
-        getElementById: vi.fn(() => ({ sheet: { insertRule } })),
-        get cookie() {
-          return cookie;
-        },
-        set cookie(value: string) {
-          if (allowed) cookie = value.split(";")[0];
-        },
-      };
-      const getItem = vi.fn(() => "en");
-      const removeItem = vi.fn();
-      const reload = vi.fn(() =>
-        expect(insertRule).toHaveBeenCalledWith("html { visibility: hidden; }"),
-      );
-      runInNewContext(script!, {
-        document,
-        localStorage: { getItem, removeItem },
-        location: { pathname: "/", reload },
-      });
-
-      expect(getItem).toHaveBeenCalledWith(localeCookieName);
-      expect(cookie).toBe(allowed ? `${localeCookieName}=en` : "");
-      expect(removeItem).toHaveBeenCalledTimes(Number(allowed));
-      expect(reload).toHaveBeenCalledTimes(Number(allowed));
-      expect(insertRule).toHaveBeenCalledTimes(Number(allowed));
-      expect(document.documentElement).toEqual({ lang: "zh" });
+      expect(html).toContain('<html lang="zh">');
+      expect(html).not.toContain("<script");
     },
   );
 });
