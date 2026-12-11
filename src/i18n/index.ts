@@ -7,6 +7,8 @@ import {
 import { useTranslation as useReactTranslation } from "react-i18next";
 import { messageId, placeholderPattern } from "./message.ts";
 
+export { Trans, TransValue, transValue } from "./Trans.tsx";
+
 type TextValue = string | number | boolean | null | undefined;
 
 type TranslationOptions<Value = TextValue> = {

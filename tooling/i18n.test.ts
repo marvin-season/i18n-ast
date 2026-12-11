@@ -8,7 +8,7 @@ import {
   serializeCatalog,
   type Catalog,
 } from "../src/i18n/catalog.ts";
-import { messageId } from "../src/i18n/message.ts";
+import { messageId, validateTranslation } from "../src/i18n/message.ts";
 import { extractFile } from "./extract.ts";
 
 const emptyCatalog: Catalog = { schemaVersion: 1, messages: {}, revisions: [] };
@@ -77,9 +77,51 @@ describe("translation extraction", () => {
       archived: false,
     });
   });
+
+  it("extracts variables from Trans JSX using imported bindings", () => {
+    const source = [
+      'import { Trans as Text } from "@/i18n";',
+      'const greeting = <Text meaning=" greeting ">',
+      "  你好，<strong>{name}</strong>！请查看",
+      '  <a href="/help">使用指南</a>。',
+      "</Text>;",
+      "const savePoint = <Text>Save Point {point}</Text>;",
+      "const invalid = <Text>{point.label}</Text>;",
+      "function Other(Text: unknown) { return <Text>忽略</Text>; }",
+    ].join("\n");
+    const { messages, diagnostics } = extractFile(source, "src/Greeting.tsx");
+    expect(messages).toEqual([
+      {
+        source: "你好，<0>{{name}}</0>！请查看<1>使用指南</1>。",
+        meaning: "greeting",
+        references: [{ file: "src/Greeting.tsx", line: 2, column: 18 }],
+      },
+      {
+        source: "Save Point {{point}}",
+        meaning: "",
+        references: [{ file: "src/Greeting.tsx", line: 6, column: 19 }],
+      },
+    ]);
+    expect(diagnostics).toEqual([
+      "src/Greeting.tsx:7:17 <Trans> 中请使用变量名或 transValue() 传入动态值。",
+    ]);
+  });
 });
 
 describe("published translations", () => {
+  it("preserves the original component tags and checks their nesting", () => {
+    const source = "<0>使用<1>指南</1></0><2/>";
+    expect(() =>
+      validateTranslation(source, "<2/><0><1>Guide</1></0>"),
+    ).not.toThrow();
+    expect(() => validateTranslation(source, "<0>Guide</0><2/>")).toThrow(
+      "译文须保留原文中的编号标签",
+    );
+    expect(() =>
+      validateTranslation(source, "<0><1>Guide</0></1><2/>"),
+    ).toThrow("标签闭合位置无效");
+  });
+
   it("validates placeholders and retains earlier revisions when clearing or removing a draft", () => {
     const source = "你好，{{name}}";
     const id = messageId(source);

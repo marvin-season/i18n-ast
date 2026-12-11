@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { useState } from "react";
-import { useTranslation } from "@/i18n";
+import { Trans, transValue, useTranslation } from "@/i18n";
 
 const sampleOrders = [
   { id: "A-1042", date: "2026-01-12", total: 1280.5, shipped: true },
@@ -49,26 +49,30 @@ export default function App({ revision }: { revision: number }) {
       </header>
       <section className="mt-6 grid gap-8 rounded-2xl border border-line bg-white px-5 py-8 shadow-xs sm:mt-10 sm:px-9 sm:py-12 md:grid-cols-[minmax(0,1fr)_minmax(13rem,28%)] md:items-end">
         <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl [overflow-wrap:anywhere] leading-[1.12] text-balance lg:text-6xl">
-          {t("你好，{{name}}", {
-            name: (
+          <Trans>
+            你好，
+            {transValue(
+              "name",
               <span className="bg-linear-to-r from-blue-700 to-violet-700 bg-clip-text text-transparent forced-colors:bg-none forced-colors:text-[CanvasText]">
                 {name}
-              </span>
-            ),
-          })}
+              </span>,
+            )}
+          </Trans>
         </h2>
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-6">
           <p
             className="text-sm text-muted w-full tabular-nums pb-1"
             aria-live="polite"
           >
-            {t("当前数字：{{count}}", {
-              count: (
+            <Trans>
+              当前数字：
+              {transValue(
+                "count",
                 <strong className="text-base font-semibold text-accent">
                   {count}
-                </strong>
-              ),
-            })}
+                </strong>,
+              )}
+            </Trans>
           </p>
           <button
             className="rounded-lg border border-line bg-white px-3 py-2 text-sm hover:bg-paper flex-1 min-h-10 font-medium"
@@ -106,6 +110,7 @@ export default function App({ revision }: { revision: number }) {
 function DemoExamples() {
   const { t, language } = useTranslation();
   const [displayName, setDisplayName] = useState("");
+  const name = displayName.trim() || t("访客");
   const locale = language === "en" ? "en-US" : "zh-CN";
   const dateFormat = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
@@ -139,9 +144,7 @@ function DemoExamples() {
           className="mt-3 text-sm font-medium [overflow-wrap:anywhere]"
           aria-live="polite"
         >
-          {t("欢迎回来，{{name}}！", {
-            name: displayName.trim() || t("访客"),
-          })}
+          <Trans>欢迎回来，{name}！</Trans>
         </p>
       </section>
       <div className="min-w-0 overflow-x-auto rounded-xl border border-line bg-white">
@@ -197,23 +200,27 @@ function DemoExamples() {
           {t("怎样更新页面译文？")}
         </summary>
         <p className="mt-2 leading-relaxed text-muted">
-          {t("运行 {{command}} 同步词条，然后到 {{catalog}} 编辑并发布译文。", {
-            command: (
+          <Trans>
+            运行{" "}
+            {transValue(
+              "command",
               <code className="rounded bg-paper px-1.5 py-0.5 text-ink">
                 pnpm i18n:sync
-              </code>
-            ),
-            catalog: (
+              </code>,
+            )}{" "}
+            同步词条，然后到{" "}
+            {transValue(
+              "catalog",
               <Link
                 href="/admin"
                 className="text-accent underline underline-offset-2"
               >
                 {t("词库管理")}
-              </Link>
-            ),
-          })}
+              </Link>,
+            )}{" "}
+            编辑并发布译文。
+          </Trans>
         </p>
-        
       </details>
       <p>{t("怎样更新页面译文？")}</p>
     </div>

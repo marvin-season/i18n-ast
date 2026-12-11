@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { Trans as Text, useTranslation } from "@/i18n";
 import CatalogAdmin from "../src/admin/CatalogAdmin.tsx";
 import MessageEditor from "../src/admin/MessageEditor.tsx";
 import RootLayout from "../src/app/layout.tsx";
-import { useTranslation } from "../src/i18n/index.ts";
 import TranslationProvider from "../src/i18n/TranslationProvider.tsx";
 import { messageId } from "../src/i18n/message.ts";
 
@@ -54,6 +54,56 @@ it("places styled values and numbers in the published sentence order", () => {
   expect(html).toBe(
     '<p>0 changes for <span class="highlight">张三</span> &lt;today&gt;.</p>',
   );
+});
+
+it("reorders inline JSX and translates its children using the extracted source", () => {
+  const source = "你好，<0>{{name}}</0>！请查看<1>使用指南</1>。";
+  const name = "<1>0</1>";
+  const html = renderToStaticMarkup(
+    <TranslationProvider
+      initialLocale="en"
+      messages={{
+        zh: {},
+        en: {
+          [messageId(source)]:
+            "Read the <1>guide</1>, <0>{{name}}</0> <today>.",
+        },
+      }}
+    >
+      <Text>
+        你好，<strong>{name}</strong>！请查看
+        <a href="/help">使用指南</a>。
+      </Text>
+    </TranslationProvider>,
+  );
+
+  expect(html).toBe(
+    'Read the <a href="/help">guide</a>, <strong>&lt;1&gt;0&lt;/1&gt;</strong> &lt;today&gt;.',
+  );
+});
+
+it("substitutes a direct variable in source and translated sentences", () => {
+  const point = 0;
+  const source = "Save Point {{point}}";
+  const translations = {
+    zh: {},
+    en: { [messageId(source)]: "{{point}} saved" },
+  };
+  const sentence = <Text>Save Point {point}</Text>;
+  expect(
+    renderToStaticMarkup(
+      <TranslationProvider initialLocale="zh" messages={translations}>
+        {sentence}
+      </TranslationProvider>,
+    ),
+  ).toBe("Save Point 0");
+  expect(
+    renderToStaticMarkup(
+      <TranslationProvider initialLocale="en" messages={translations}>
+        {sentence}
+      </TranslationProvider>,
+    ),
+  ).toBe("0 saved");
 });
 
 describe("language preference", () => {

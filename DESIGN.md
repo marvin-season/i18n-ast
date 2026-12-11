@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart TD
-    Source["组件源码中的 t() 调用"]
+    Source["组件源码中的 t() 与 Trans"]
     AST["Babel AST 提取"]
     Sync["pnpm i18n:sync"]
     Draft[("SQLite 词条、草稿译文与源码引用")]
@@ -44,6 +44,8 @@ t("订单", { meaning: "商品列表" });
 ```
 
 提取器和运行时共享 `messageId(source, meaning)`。ID 由原文和去掉首尾空白的 `meaning` 生成。同一句「订单」可以按语义分别译为 `Orders` 和 `Order`。相同原文和语义的多次调用共用一个词条，每次调用的文件、行和列分别记录。 [词条 ID](src/i18n/message.ts) · [首页示例](src/App.tsx)
+
+`<Trans>` 使用同一套词条身份规则。提取器按 JSX 的空白规则拼接原文，以数字标签记录内联组件，以具名占位符记录直接使用的变量和 `transValue()`。同步时会记录 `<Trans>` 在源码中的位置。Next.js 构建使用同一套 AST 解析逻辑为直接使用的变量保留占位符名称。 [提取器](tooling/extract.ts) · [构建配置](next.config.ts)
 
 | 源码变化                     | 执行同步后的结果                   |
 | ---------------------------- | ---------------------------------- |
@@ -86,7 +88,7 @@ sequenceDiagram
     API-->>Admin: 返回当前发布版本
 ```
 
-有源码引用的词条以源码为准，管理页只编辑译文。保存和发布都会校验占位符名称。英文可以重新排列 `{{name}}` 等占位符，名称集合须与原文一致。发布版本表示用户可见的英文快照，`editVersion` 用于发现同步或其他编辑造成的写入冲突。 [词库 API](src/app/api/catalog/route.ts) · [占位符校验](src/i18n/message.ts)
+有源码引用的词条以源码为准，管理页只编辑译文。保存和发布都会校验具名占位符与编号标签。英文可以调整它们的位置，须保留原有名称和编号标签的闭合形式。发布版本表示用户可见的英文快照，`editVersion` 用于发现同步或其他编辑造成的写入冲突。 [词库 API](src/app/api/catalog/route.ts) · [占位符校验](src/i18n/message.ts)
 
 ## 首页怎样取词与切换语言
 
@@ -111,6 +113,6 @@ flowchart TD
     Save -->|下次刷新| Request
 ```
 
-运行时，`t()` 根据词条 ID 查询当前语言。英文译文缺失时回退到中文资源，再以调用里的原文兜底。普通值由 i18next 插值。传入链接或样式标签等 React 元素时，运行时按译文中的占位符位置插入对应节点，因此切换语言时可以保留样式和交互。 [翻译入口](src/i18n/index.ts)
+运行时，`t()` 和 `<Trans>` 都根据词条 ID 查询当前语言。英文译文缺失时回退到中文资源，再以源码原文兜底。`<Trans>` 按译文中的编号标签重组 JSX，保留源码定义的元素属性。 [翻译入口](src/i18n/index.ts) · [Trans](src/i18n/Trans.tsx)
 
 根布局和首页都从 Cookie 解析首屏语言。切换语言时，`TranslationProvider` 响应 `languageChanged` 事件，更新 `html lang` 并写入 Cookie，下一次请求即可用同一种语言生成首屏。 [根布局](src/app/layout.tsx) · [TranslationProvider](src/i18n/TranslationProvider.tsx)
