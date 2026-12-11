@@ -1,7 +1,5 @@
 import { parseRichMessage } from "./rich-message.ts";
 
-export const locales = ["zh", "en"] as const;
-export type Locale = (typeof locales)[number];
 export type TranslationTable = Record<string, string>;
 export const placeholderPattern = /\{\{\s*([a-zA-Z_]\w*)\s*\}\}/g;
 

@@ -74,7 +74,9 @@ function Greeting({ name }: { name: string }) {
 
 ## 切换语言与刷新首屏
 
-首页的语言下拉框支持简体中文和英文，选择会保存到 `i18nextLng` Cookie。刷新首页时，服务端读取 Cookie 并直接渲染对应语言，浏览器也从同一种语言开始渲染。没有有效语言偏好时默认显示中文。
+在 [`src/i18n/config.ts`](src/i18n/config.ts) 中配置首页支持的语种、显示名称和日期及数字格式。当前支持简体中文、英语和日语。`defaultLocale` 指定没有有效语言偏好时使用的语种，当前为 `zh`。
+
+用户选择会保存到 `i18nextLng` Cookie，刷新时服务端和浏览器使用同一种语言渲染。英文译文通过词库管理录入和发布。日语译文维护在 [`src/i18n/messages/ja.ts`](src/i18n/messages/ja.ts)，通过语种配置的 `messages` 随应用构建。缺少译文时显示中文原文。
 
 ## 检查与构建
 

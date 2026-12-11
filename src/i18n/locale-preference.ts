@@ -1,4 +1,4 @@
-import { locales } from "./message.ts";
+import { locales } from "./config.ts";
 
 export const localeCookieName = "i18nextLng";
 export const localeCookieAttributes = "Path=/; Max-Age=31536000; SameSite=Lax";

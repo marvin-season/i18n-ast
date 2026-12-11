@@ -3,12 +3,13 @@
 import { createInstance } from "i18next";
 import { useEffect, useState, type ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
+import { locales, type Locale } from "./config.ts";
 import {
   localeCookieAttributes,
   localeCookieName,
   parseLocale,
 } from "./locale-preference.ts";
-import { locales, type Locale, type TranslationTable } from "./message.ts";
+import type { TranslationTable } from "./message.ts";
 
 export default function TranslationProvider({
   children,
@@ -17,7 +18,7 @@ export default function TranslationProvider({
 }: {
   children: ReactNode;
   initialLocale: Locale;
-  messages: Record<Locale, TranslationTable>;
+  messages: Record<string, TranslationTable | undefined>;
 }) {
   const [i18n] = useState(() => {
     const instance = createInstance();
@@ -29,10 +30,12 @@ export default function TranslationProvider({
       nsSeparator: false,
       initAsync: false,
       interpolation: { escapeValue: false },
-      resources: {
-        zh: { translation: messages.zh },
-        en: { translation: messages.en },
-      },
+      resources: Object.fromEntries(
+        locales.map((locale) => [
+          locale,
+          { translation: messages[locale] ?? {} },
+        ]),
+      ),
     });
     return instance;
   });

@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { defaultLocale } from "../i18n/config.ts";
 import { localeCookieName, parseLocale } from "../i18n/locale-preference.ts";
 import "../styles.css";
 
@@ -13,7 +14,7 @@ export default async function RootLayout({
   );
 
   return (
-    <html lang={storedLocale ?? "zh"}>
+    <html lang={storedLocale ?? defaultLocale}>
       <body>{children}</body>
     </html>
   );

@@ -1,0 +1,32 @@
+import { messageId, type TranslationTable } from "../message.ts";
+
+export const japaneseMessages: TranslationTable = {
+  [messageId("国际化演示")]: "多言語対応デモ",
+  [messageId("词库版本 v{{version}}")]: "翻訳カタログ v{{version}}",
+  [messageId("语言")]: "言語",
+  [messageId("词库管理")]: "翻訳の管理",
+  [messageId("张三")]: "張三",
+  [messageId("你好，{{name}}")]: "こんにちは、{{name}}さん",
+  [messageId("当前数字：{{count}}")]: "現在の数値：{{count}}",
+  [messageId("减少")]: "減らす",
+  [messageId("增加")]: "増やす",
+  [messageId("导航菜单")]: "ナビゲーションメニュー",
+  [messageId("订单", "导航菜单")]: "注文一覧",
+  [messageId("商品列表")]: "商品一覧",
+  [messageId("订单", "商品列表")]: "注文",
+  [messageId("访客")]: "ゲスト",
+  [messageId("称呼预览")]: "あいさつのプレビュー",
+  [messageId("显示名称")]: "表示名",
+  [messageId("输入你的名字")]: "名前を入力してください",
+  [messageId("欢迎回来，{{name}}！")]: "おかえりなさい、{{name}}さん！",
+  [messageId("订单记录示例")]: "注文履歴の例",
+  [messageId("订单号")]: "注文番号",
+  [messageId("日期")]: "日付",
+  [messageId("金额")]: "金額",
+  [messageId("状态")]: "ステータス",
+  [messageId("已发货")]: "発送済み",
+  [messageId("待发货")]: "発送待ち",
+  [messageId("怎样更新页面译文？")]: "ページの翻訳を更新するには？",
+  [messageId("运行 {{command}} 同步词条，然后到 {{catalog}} 编辑并发布译文。")]:
+    "{{command}} を実行して文言を同期し、{{catalog}} で英語の翻訳を編集して公開します。",
+};

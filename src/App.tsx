@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { useState } from "react";
 import { Trans, useTranslation } from "@/i18n";
+import { localeOptions, locales } from "@/i18n/config.ts";
 
 const sampleOrders = [
   { id: "A-1042", date: "2026-01-12", total: 1280.5, shipped: true },
@@ -36,8 +37,11 @@ export default function App({ revision: version }: { revision: number }) {
             onChange={(event) => void changeLanguage(event.target.value)}
             className="rounded-lg border border-line bg-white px-3 py-2 min-h-10 font-medium"
           >
-            <option value="zh">简体中文</option>
-            <option value="en">English</option>
+            {locales.map((locale) => (
+              <option key={locale} value={locale}>
+                {localeOptions[locale].label}
+              </option>
+            ))}
           </select>
           <Link
             href="/admin"
@@ -112,7 +116,7 @@ function DemoExamples() {
   const { t, language } = useTranslation();
   const [displayName, setDisplayName] = useState("");
   const name = displayName.trim() || <Trans>访客</Trans>;
-  const locale = language === "en" ? "en-US" : "zh-CN";
+  const locale = localeOptions[language].formatLocale;
   const dateFormat = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeZone: "UTC",
