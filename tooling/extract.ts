@@ -5,6 +5,7 @@ import traverse from "@babel/traverse";
 import type { NodePath } from "@babel/traverse";
 import {
   messageId,
+  placeholderPattern,
   placeholders,
   validateTranslation,
 } from "../src/i18n/message.ts";
@@ -110,6 +111,9 @@ function extractTrans(
       }, "")
     : "";
   let nextIndex = 0;
+  type Variable = { name: string; start: number; end: number };
+  const variables: Variable[] = [];
+  let wrappedVariable: (Variable & { variableIndex: number }) | undefined;
 
   function readText(value: string) {
     if (/\{\{|\}\}|<\/?\d+(?:\/|>)/.test(value)) {
@@ -137,7 +141,7 @@ function extractTrans(
             /^[a-zA-Z_]\w*$/.test(expression.node.name)
           ) {
             const { name, start, end } = expression.node;
-            onVariable?.(name, start!, end!);
+            variables.push({ name, start: start!, end: end! });
             return `{{${name}}}`;
           }
           if (expression.isCallExpression()) {
@@ -181,13 +185,37 @@ function extractTrans(
       throw new Error("<Trans> 内的标签须直接声明子节点，属性须显式传入。");
     }
     const index = nextIndex++;
+    const firstVariable = variables.length;
     const children = readChildren(element);
+    const variable = variables[firstVariable];
+    if (index === 0 && variable && children === `{{${variable.name}}}`) {
+      wrappedVariable = {
+        name: variable.name,
+        start: element.node.start!,
+        end: element.node.end!,
+        variableIndex: firstVariable,
+      };
+    }
     return children ? `<${index}>${children}</${index}>` : `<${index}/>`;
   }
 
-  const source = readChildren(path);
+  let source = readChildren(path);
+  const slot = wrappedVariable;
+  // A single element around a variable can use the existing named slot.
+  if (
+    nextIndex === 1 &&
+    slot &&
+    [...source.matchAll(placeholderPattern)].filter(
+      ([, name]) => name === slot.name,
+    ).length === 1
+  ) {
+    const { name, variableIndex } = slot;
+    source = source.replace(`<0>{{${name}}}</0>`, `{{${name}}}`);
+    variables[variableIndex] = slot;
+  }
   if (!source.trim()) throw new Error("<Trans> 须提供非空原文。");
   validateTranslation(source, "");
+  for (const { name, start, end } of variables) onVariable?.(name, start, end);
   return { source, meaning };
 }
 

@@ -106,6 +106,39 @@ it("substitutes a direct variable in source and translated sentences", () => {
   ).toBe("0 saved");
 });
 
+it("uses the published named slot for a single inline element around a variable", () => {
+  const name = "Alex";
+  const punctuation = "!";
+  const html = renderToStaticMarkup(
+    <TranslationProvider
+      initialLocale="en"
+      messages={{
+        zh: {},
+        en: {
+          [messageId("你好，{{name}}")]: "Hello, {{name}}",
+          [messageId("{{punctuation}}你好，{{name}}")]:
+            "Hello, {{name}}{{punctuation}}",
+        },
+      }}
+    >
+      <p>
+        <Text>
+          你好，<span className="highlight">{name}</span>
+        </Text>
+      </p>
+      <p>
+        <Text>
+          {punctuation}你好，<span className="highlight">{name}</span>
+        </Text>
+      </p>
+    </TranslationProvider>,
+  );
+
+  expect(html).toBe(
+    '<p>Hello, <span class="highlight">Alex</span></p><p>Hello, <span class="highlight">Alex</span>!</p>',
+  );
+});
+
 describe("language preference", () => {
   it.each([
     ["zh", "语言", "简体中文"],
