@@ -96,7 +96,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-7 sm:px-8 sm:py-10">
+    <main lang="zh" className="mx-auto max-w-7xl px-4 py-7 sm:px-8 sm:py-10">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
         <div>
           <Link
@@ -112,7 +112,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
             已发布 v{revision?.version ?? 0}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
           <button
             type="button"
             className={secondaryButton}
@@ -154,13 +154,13 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
           type="search"
           aria-label="搜索原文、译文、语义或文件"
           placeholder="搜索文案、语义或路径"
-          className={field + " min-w-48 max-w-sm flex-1"}
+          className={field + " min-w-0 sm:max-w-sm flex-1 max-sm:flex-none"}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
         <select
           aria-label="翻译状态"
-          className="rounded-md border border-line bg-white px-3 py-2 text-sm"
+          className="rounded-md border border-line bg-white px-3 py-2 text-sm min-w-0 max-sm:flex-1"
           value={filter}
           onChange={(event) => setFilter(event.target.value as Filter)}
         >
@@ -186,34 +186,61 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
             : "grid gap-4"
         }
       >
-        <div className="order-2 min-w-0 self-start overflow-x-auto rounded-lg border border-line bg-white lg:order-first">
-          <table className="w-full min-w-130 table-fixed border-collapse text-left text-sm">
-            <thead className="border-b border-line bg-paper text-muted">
-              <tr>
-                <th className="w-[36%] px-4 py-3 font-medium" scope="col">
+        <div className="order-2 min-w-0 self-start rounded-lg border border-line bg-white lg:order-first">
+          <table
+            className="w-full table-fixed border-collapse text-left text-sm max-sm:block"
+            role="table"
+            aria-label="词条列表"
+          >
+            <thead
+              className="border-b border-line bg-paper text-muted max-sm:sr-only"
+              role="rowgroup"
+            >
+              <tr role="row">
+                <th
+                  className="w-[36%] px-4 py-3 font-medium"
+                  scope="col"
+                  role="columnheader"
+                >
                   原文 / 语义
                 </th>
-                <th className="w-[33%] px-4 py-3 font-medium" scope="col">
+                <th
+                  className="w-[33%] px-4 py-3 font-medium"
+                  scope="col"
+                  role="columnheader"
+                >
                   英文译文
                 </th>
-                <th className="px-4 py-3 font-medium" scope="col">
+                <th
+                  className="px-4 py-3 font-medium"
+                  scope="col"
+                  role="columnheader"
+                >
                   状态
                 </th>
                 <th
                   className="w-20 px-4 py-3 text-right font-medium"
                   scope="col"
+                  role="columnheader"
                 >
                   操作
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody
+              className="divide-y divide-line max-sm:block"
+              role="rowgroup"
+            >
               {rows.map(([id, message]) => (
                 <tr
                   key={id}
-                  className={editor?.id === id ? "bg-accent/5" : undefined}
+                  className={`max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-y-2 max-sm:px-3 max-sm:py-3 ${editor?.id === id ? "bg-accent/5" : ""}`}
+                  role="row"
                 >
-                  <td className="px-4 py-3 align-top break-words whitespace-pre-wrap">
+                  <td
+                    className="px-4 py-3 align-top break-words whitespace-pre-wrap max-sm:col-span-2 max-sm:min-w-0 max-sm:p-0"
+                    role="cell"
+                  >
                     <div className="font-medium">{message.source}</div>
                     {message.meaning && (
                       <div className="mt-1 text-xs text-muted">
@@ -221,10 +248,22 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-3 align-top break-words whitespace-pre-wrap">
+                  <td
+                    className="px-4 py-3 align-top break-words whitespace-pre-wrap max-sm:col-span-2 max-sm:min-w-0 max-sm:p-0"
+                    role="cell"
+                  >
+                    <span
+                      className="mb-0.5 block text-xs text-muted sm:hidden"
+                      aria-hidden="true"
+                    >
+                      英文译文
+                    </span>
                     {message.en || <span className="text-muted">—</span>}
                   </td>
-                  <td className="px-4 py-3 align-top whitespace-nowrap text-muted">
+                  <td
+                    className="px-4 py-3 align-top whitespace-nowrap text-muted max-sm:self-center max-sm:p-0 sm:max-lg:px-2"
+                    role="cell"
+                  >
                     {translationStatus(message, revision?.en[id])}
                     {message.references.length > 0 && (
                       <div className="mt-1 text-xs">
@@ -232,10 +271,13 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right align-top">
+                  <td
+                    className="px-4 py-3 text-right align-top max-sm:p-0"
+                    role="cell"
+                  >
                     <button
                       type="button"
-                      className="font-medium text-accent underline-offset-4 hover:underline"
+                      className="font-medium text-accent underline-offset-4 hover:underline max-sm:min-h-9 max-sm:rounded-md max-sm:border max-sm:border-line max-sm:px-3"
                       disabled={busy}
                       onClick={() => edit({ id, message })}
                     >
@@ -245,8 +287,12 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                 </tr>
               ))}
               {!rows.length && (
-                <tr>
-                  <td colSpan={4} className="px-4 py-12 text-center text-muted">
+                <tr className="max-sm:block" role="row">
+                  <td
+                    colSpan={4}
+                    className="px-4 py-12 text-center text-muted max-sm:block"
+                    role="cell"
+                  >
                     {needle || filter !== "all"
                       ? "没有符合筛选条件的词条。"
                       : "运行 pnpm i18n:sync 导入源码词条，或点击新增词条。"}

@@ -3,21 +3,26 @@
 import { createInstance } from "i18next";
 import { useEffect, useState, type ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
+import {
+  localeCookieAttributes,
+  localeCookieName,
+  parseLocale,
+} from "./locale-preference.ts";
 import { locales, type Locale, type TranslationTable } from "./message.ts";
-
-const storageKey = "i18nextLng";
 
 export default function TranslationProvider({
   children,
+  initialLocale,
   messages,
 }: {
   children: ReactNode;
+  initialLocale: Locale;
   messages: Record<Locale, TranslationTable>;
 }) {
   const [i18n] = useState(() => {
     const instance = createInstance();
     void instance.init({
-      lng: "zh",
+      lng: initialLocale,
       supportedLngs: [...locales],
       fallbackLng: "zh",
       keySeparator: false,
@@ -33,13 +38,13 @@ export default function TranslationProvider({
   });
 
   useEffect(() => {
-    const stored = localStorage.getItem(storageKey);
     const updateLanguage = (language: string) => {
-      document.documentElement.lang = language;
-      localStorage.setItem(storageKey, language);
+      const locale = parseLocale(language);
+      if (!locale) return;
+      document.documentElement.lang = locale;
+      document.cookie = `${localeCookieName}=${locale}; ${localeCookieAttributes}`;
     };
     i18n.on("languageChanged", updateLanguage);
-    if (stored === "en" || stored === "zh") void i18n.changeLanguage(stored);
     return () => i18n.off("languageChanged", updateLanguage);
   }, [i18n]);
 

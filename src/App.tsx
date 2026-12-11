@@ -19,7 +19,7 @@ export default function App({ revision }: { revision: number }) {
             {t("词库版本 v{{version}}", { version: revision })}
           </p>
         </div>
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex items-center gap-4 text-sm w-full justify-between sm:w-auto">
           <select
             aria-label={t("语言")}
             value={language}
@@ -31,28 +31,31 @@ export default function App({ revision }: { revision: number }) {
           </select>
           <Link
             href="/admin"
-            className="font-medium text-accent underline-offset-4 hover:underline"
+            className="font-medium text-accent underline-offset-4 hover:underline inline-flex min-h-10 items-center"
           >
             {t("词库管理")}
           </Link>
         </div>
       </header>
-      <section className="py-12">
+      <section className="py-8 sm:py-12">
         <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
           {t("你好，{{name}}", { name })}
         </h2>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <p className="mr-2 text-sm text-muted" aria-live="polite">
+        <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
+          <p
+            className="mr-2 text-sm text-muted w-full sm:w-auto tabular-nums"
+            aria-live="polite"
+          >
             {t("当前数字：{{count}}", { count })}
           </p>
           <button
-            className="rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-paper"
+            className="rounded-md border border-line bg-white px-3 py-2 text-sm hover:bg-paper flex-1 sm:flex-none"
             onClick={() => setCount(count - 1)}
           >
             {t("减少")}
           </button>
           <button
-            className="rounded-md bg-accent px-3 py-2 text-sm text-white hover:bg-accent-hover"
+            className="rounded-md bg-accent px-3 py-2 text-sm text-white hover:bg-accent-hover flex-1 sm:flex-none"
             onClick={() => setCount(count + 1)}
           >
             {t("增加")}

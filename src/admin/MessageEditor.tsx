@@ -24,7 +24,7 @@ export default function MessageEditor({
   return (
     <aside
       id="message-editor"
-      className="min-w-0 self-start rounded-lg border border-line bg-white p-5"
+      className="min-w-0 self-start rounded-lg border border-line bg-white p-4 sm:p-5"
       aria-labelledby="editor-title"
     >
       <div className="flex items-center justify-between gap-3">
@@ -92,7 +92,7 @@ export default function MessageEditor({
             </ul>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-line">
           <button type="submit" className={primaryButton} disabled={busy}>
             保存词条
           </button>
