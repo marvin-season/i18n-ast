@@ -8,7 +8,7 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 8,
+          "line": 16,
           "column": 16
         }
       ],
@@ -21,8 +21,8 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 14,
-          "column": 50
+          "line": 23,
+          "column": 14
         }
       ],
       "archived": false
@@ -34,7 +34,7 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 16,
+          "line": 26,
           "column": 14
         }
       ],
@@ -47,7 +47,7 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 21,
+          "line": 31,
           "column": 25
         }
       ],
@@ -60,8 +60,13 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 33,
+          "line": 43,
           "column": 14
+        },
+        {
+          "file": "src/App.tsx",
+          "line": 211,
+          "column": 18
         }
       ],
       "archived": false
@@ -73,7 +78,7 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 39,
+          "line": 52,
           "column": 12
         }
       ],
@@ -86,7 +91,7 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 43,
+          "line": 65,
           "column": 14
         }
       ],
@@ -99,7 +104,7 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 49,
+          "line": 77,
           "column": 14
         }
       ],
@@ -112,7 +117,7 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 55,
+          "line": 83,
           "column": 14
         }
       ],
@@ -125,7 +130,7 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 61,
+          "line": 89,
           "column": 38
         }
       ],
@@ -138,7 +143,7 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 63,
+          "line": 91,
           "column": 14
         }
       ],
@@ -151,7 +156,7 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 67,
+          "line": 95,
           "column": 38
         }
       ],
@@ -164,8 +169,190 @@
       "references": [
         {
           "file": "src/App.tsx",
-          "line": 69,
+          "line": 97,
           "column": 14
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E7%A7%B0%E5%91%BC%E9%A2%84%E8%A7%88%22%2C%22%22%5D": {
+      "source": "称呼预览",
+      "meaning": "",
+      "en": "Greeting preview",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 122,
+          "column": 50
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E6%98%BE%E7%A4%BA%E5%90%8D%E7%A7%B0%22%2C%22%22%5D": {
+      "source": "显示名称",
+      "meaning": "",
+      "en": "Display name",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 127,
+          "column": 12
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%BE%93%E5%85%A5%E4%BD%A0%E7%9A%84%E5%90%8D%E5%AD%97%22%2C%22%22%5D": {
+      "source": "输入你的名字",
+      "meaning": "",
+      "en": "Enter your name",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 134,
+          "column": 24
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E6%AC%A2%E8%BF%8E%E5%9B%9E%E6%9D%A5%EF%BC%8C%7B%7Bname%7D%7D%EF%BC%81%22%2C%22%22%5D": {
+      "source": "欢迎回来，{{name}}！",
+      "meaning": "",
+      "en": "Welcome back, {{name}}!",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 142,
+          "column": 12
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%AE%BF%E5%AE%A2%22%2C%22%22%5D": {
+      "source": "访客",
+      "meaning": "",
+      "en": "Guest",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 143,
+          "column": 41
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%AE%A2%E5%8D%95%E8%AE%B0%E5%BD%95%E7%A4%BA%E4%BE%8B%22%2C%22%22%5D": {
+      "source": "订单记录示例",
+      "meaning": "",
+      "en": "Sample orders",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 150,
+          "column": 14
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%AE%A2%E5%8D%95%E5%8F%B7%22%2C%22%22%5D": {
+      "source": "订单号",
+      "meaning": "",
+      "en": "Order ID",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 155,
+          "column": 18
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E6%97%A5%E6%9C%9F%22%2C%22%22%5D": {
+      "source": "日期",
+      "meaning": "",
+      "en": "Date",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 158,
+          "column": 18
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E9%87%91%E9%A2%9D%22%2C%22%22%5D": {
+      "source": "金额",
+      "meaning": "",
+      "en": "Amount",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 161,
+          "column": 18
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E7%8A%B6%E6%80%81%22%2C%22%22%5D": {
+      "source": "状态",
+      "meaning": "",
+      "en": "Status",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 164,
+          "column": 18
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%B7%B2%E5%8F%91%E8%B4%A7%22%2C%22%22%5D": {
+      "source": "已发货",
+      "meaning": "",
+      "en": "Shipped",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 187,
+          "column": 32
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%BE%85%E5%8F%91%E8%B4%A7%22%2C%22%22%5D": {
+      "source": "待发货",
+      "meaning": "",
+      "en": "Pending",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 187,
+          "column": 43
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E6%80%8E%E6%A0%B7%E6%9B%B4%E6%96%B0%E9%A1%B5%E9%9D%A2%E8%AF%91%E6%96%87%EF%BC%9F%22%2C%22%22%5D": {
+      "source": "怎样更新页面译文？",
+      "meaning": "",
+      "en": "How do I update translations?",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 197,
+          "column": 12
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%BF%90%E8%A1%8C%20%7B%7Bcommand%7D%7D%20%E5%90%8C%E6%AD%A5%E8%AF%8D%E6%9D%A1%EF%BC%8C%E7%84%B6%E5%90%8E%E5%88%B0%20%7B%7Bcatalog%7D%7D%20%E7%BC%96%E8%BE%91%E5%B9%B6%E5%8F%91%E5%B8%83%E8%AF%91%E6%96%87%E3%80%82%22%2C%22%22%5D": {
+      "source": "运行 {{command}} 同步词条，然后到 {{catalog}} 编辑并发布译文。",
+      "meaning": "",
+      "en": "Run {{command}} to sync messages, then edit and publish translations in {{catalog}}.",
+      "references": [
+        {
+          "file": "src/App.tsx",
+          "line": 200,
+          "column": 12
         }
       ],
       "archived": false
@@ -206,6 +393,38 @@
         "m_%5B%22%E8%AF%8D%E5%BA%93%E7%89%88%E6%9C%AC%20v%7B%7Bversion%7D%7D%22%2C%22%22%5D": "Catalog v{{version}}",
         "m_%5B%22%E8%AF%8D%E5%BA%93%E7%AE%A1%E7%90%86%22%2C%22%22%5D": "Manage translations",
         "m_%5B%22%E8%AF%AD%E8%A8%80%22%2C%22%22%5D": "Language"
+      }
+    },
+    {
+      "version": 3,
+      "en": {
+        "m_%5B%22%E4%BD%A0%E5%A5%BD%EF%BC%8C%7B%7Bname%7D%7D%22%2C%22%22%5D": "Hello, {{name}}",
+        "m_%5B%22%E5%87%8F%E5%B0%91%22%2C%22%22%5D": "Decrease",
+        "m_%5B%22%E5%95%86%E5%93%81%E5%88%97%E8%A1%A8%22%2C%22%22%5D": "Product list",
+        "m_%5B%22%E5%9B%BD%E9%99%85%E5%8C%96%E6%BC%94%E7%A4%BA%22%2C%22%22%5D": "Internationalization demo",
+        "m_%5B%22%E5%A2%9E%E5%8A%A0%22%2C%22%22%5D": "Increase",
+        "m_%5B%22%E5%AF%BC%E8%88%AA%E8%8F%9C%E5%8D%95%22%2C%22%22%5D": "Navigation",
+        "m_%5B%22%E5%B7%B2%E5%8F%91%E8%B4%A7%22%2C%22%22%5D": "Shipped",
+        "m_%5B%22%E5%BC%A0%E4%B8%89%22%2C%22%22%5D": "ZangSan",
+        "m_%5B%22%E5%BD%93%E5%89%8D%E6%95%B0%E5%AD%97%EF%BC%9A%7B%7Bcount%7D%7D%22%2C%22%22%5D": "Current count: {{count}}",
+        "m_%5B%22%E5%BE%85%E5%8F%91%E8%B4%A7%22%2C%22%22%5D": "Pending",
+        "m_%5B%22%E6%80%8E%E6%A0%B7%E6%9B%B4%E6%96%B0%E9%A1%B5%E9%9D%A2%E8%AF%91%E6%96%87%EF%BC%9F%22%2C%22%22%5D": "How do I update translations?",
+        "m_%5B%22%E6%97%A5%E6%9C%9F%22%2C%22%22%5D": "Date",
+        "m_%5B%22%E6%98%BE%E7%A4%BA%E5%90%8D%E7%A7%B0%22%2C%22%22%5D": "Display name",
+        "m_%5B%22%E6%AC%A2%E8%BF%8E%E5%9B%9E%E6%9D%A5%EF%BC%8C%7B%7Bname%7D%7D%EF%BC%81%22%2C%22%22%5D": "Welcome back, {{name}}!",
+        "m_%5B%22%E7%8A%B6%E6%80%81%22%2C%22%22%5D": "Status",
+        "m_%5B%22%E7%A7%B0%E5%91%BC%E9%A2%84%E8%A7%88%22%2C%22%22%5D": "Greeting preview",
+        "m_%5B%22%E8%AE%A2%E5%8D%95%22%2C%22%E5%95%86%E5%93%81%E5%88%97%E8%A1%A8%22%5D": "Order",
+        "m_%5B%22%E8%AE%A2%E5%8D%95%22%2C%22%E5%AF%BC%E8%88%AA%E8%8F%9C%E5%8D%95%22%5D": "Orders",
+        "m_%5B%22%E8%AE%A2%E5%8D%95%E5%8F%B7%22%2C%22%22%5D": "Order ID",
+        "m_%5B%22%E8%AE%A2%E5%8D%95%E8%AE%B0%E5%BD%95%E7%A4%BA%E4%BE%8B%22%2C%22%22%5D": "Sample orders",
+        "m_%5B%22%E8%AE%BF%E5%AE%A2%22%2C%22%22%5D": "Guest",
+        "m_%5B%22%E8%AF%8D%E5%BA%93%E7%89%88%E6%9C%AC%20v%7B%7Bversion%7D%7D%22%2C%22%22%5D": "Catalog v{{version}}",
+        "m_%5B%22%E8%AF%8D%E5%BA%93%E7%AE%A1%E7%90%86%22%2C%22%22%5D": "Manage translations",
+        "m_%5B%22%E8%AF%AD%E8%A8%80%22%2C%22%22%5D": "Language",
+        "m_%5B%22%E8%BE%93%E5%85%A5%E4%BD%A0%E7%9A%84%E5%90%8D%E5%AD%97%22%2C%22%22%5D": "Enter your name",
+        "m_%5B%22%E8%BF%90%E8%A1%8C%20%7B%7Bcommand%7D%7D%20%E5%90%8C%E6%AD%A5%E8%AF%8D%E6%9D%A1%EF%BC%8C%E7%84%B6%E5%90%8E%E5%88%B0%20%7B%7Bcatalog%7D%7D%20%E7%BC%96%E8%BE%91%E5%B9%B6%E5%8F%91%E5%B8%83%E8%AF%91%E6%96%87%E3%80%82%22%2C%22%22%5D": "Run {{command}} to sync messages, then edit and publish translations in {{catalog}}.",
+        "m_%5B%22%E9%87%91%E9%A2%9D%22%2C%22%22%5D": "Amount"
       }
     }
   ]

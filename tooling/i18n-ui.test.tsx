@@ -27,6 +27,37 @@ function LanguageSelector() {
   );
 }
 
+function RichSentence() {
+  const { t } = useTranslation();
+  return (
+    <p>
+      {t("你好，{{name}}。当前数字：{{count}}", {
+        name: <span className="highlight">张三</span>,
+        count: 0,
+      })}
+    </p>
+  );
+}
+
+it("places styled values and numbers in the published sentence order", () => {
+  const source = "你好，{{name}}。当前数字：{{count}}";
+  const html = renderToStaticMarkup(
+    <TranslationProvider
+      initialLocale="en"
+      messages={{
+        zh: {},
+        en: { [messageId(source)]: "{{count}} changes for {{name}} <today>." },
+      }}
+    >
+      <RichSentence />
+    </TranslationProvider>,
+  );
+
+  expect(html).toBe(
+    '<p>0 changes for <span class="highlight">张三</span> &lt;today&gt;.</p>',
+  );
+});
+
 describe("language preference", () => {
   it.each([
     ["zh", "语言", "简体中文"],
