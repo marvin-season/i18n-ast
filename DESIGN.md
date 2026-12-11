@@ -1,0 +1,116 @@
+# i18n-ast 设计与原理
+
+## 设计目标
+
+开发者在组件里直接写中文，译文由管理页集中维护。源码中的调用可以定位到具体文件和行列，译文草稿可以独立保存，首页按已发布版本渲染。这样，移动组件或复用原文时可以沿用现有译文，保存草稿也不会改变用户看到的文案。
+
+## 整体架构
+
+```mermaid
+flowchart TD
+    Source["组件源码中的 t() 调用"]
+    AST["Babel AST 提取"]
+    Sync["pnpm i18n:sync"]
+    Draft[("SQLite 词条、草稿译文与源码引用")]
+    Admin["词库管理页 /admin"]
+    Snapshot[("SQLite 已发布的英文快照")]
+    Export["pnpm i18n:export"]
+    Bundle["构建产物 messages.json"]
+    Home["Next.js 首页"]
+    Cookie["i18nextLng Cookie"]
+    Render["i18next 查找译文并渲染"]
+
+    Source --> AST
+    AST --> Sync --> Draft
+    Admin -->|保存译文| Draft
+    Draft -->|在管理页发布| Snapshot
+    AST -->|中文原文| Export
+    Snapshot -->|选定版本的英文译文| Export
+    Export --> Bundle
+    Snapshot -->|默认模式读取最新版本| Home
+    Bundle -->|中文原文与固定版本译文| Home
+    Cookie -->|确定首屏语言| Home
+    Home --> Render
+```
+
+## 源码提取与词条身份
+
+组件从 `@/i18n` 导入 `useTranslation`，再从 Hook 的返回值解构 `t`。提取器用 Babel 的作用域绑定追溯被调用的函数，确定它来自这一处导入。普通字符串和无表达式的模板字符串可以静态提取，动态内容通过内联对象传给具名占位符。提取器发现无效的调用时会报告文件、行和列，`i18n:sync` 会在写入 SQLite 前终止。 [提取器](tooling/extract.ts) · [同步命令](tooling/sync.ts)
+
+```tsx
+t("你好，{{name}}", { name });
+t("订单", { meaning: "导航菜单" });
+t("订单", { meaning: "商品列表" });
+```
+
+提取器和运行时共享 `messageId(source, meaning)`。ID 由原文和去掉首尾空白的 `meaning` 生成。同一句「订单」可以按语义分别译为 `Orders` 和 `Order`。相同原文和语义的多次调用共用一个词条，每次调用的文件、行和列分别记录。 [词条 ID](src/i18n/message.ts) · [首页示例](src/App.tsx)
+
+| 源码变化                     | 执行同步后的结果                   |
+| ---------------------------- | ---------------------------------- |
+| 移动同一调用                 | 更新引用位置，保留译文             |
+| 增加一处相同原文和语义的调用 | 同一词条多一处引用                 |
+| 改成尚未收录的原文或语义     | 新增待翻译词条                     |
+| 移除最后一处引用             | 归档此前由源码引用的词条，保留译文 |
+| 恢复已归档词条的源码调用     | 恢复为活跃词条，沿用已有译文       |
+
+管理页显示 SQLite 中最近一次同步的引用列表。新增第二处 `t("怎样更新页面译文？")` 后，运行 `pnpm i18n:sync`，再点击「刷新词库」，就能看到两处引用。这类变化只涉及引用位置，无需发布译文。 [同步合并规则](src/i18n/catalog.ts) · [管理页](src/admin/CatalogAdmin.tsx)
+
+## 草稿、发布与并发编辑
+
+SQLite 以 `messages`、`translations` 和 `source_references` 保存当前词条、英文草稿和源码引用。发布时，系统把未归档且有英文译文的词条写入 `revisions` 和 `revision_translations`。新快照与上一个版本内容相同时沿用原版本。历史快照独立保存，后续编辑、归档或删除词条不会改写它们。 [词库规则](src/i18n/catalog.ts) · [SQLite 存储](src/server/catalog-db.ts)
+
+```mermaid
+sequenceDiagram
+    actor Editor as 编辑者
+    participant Admin as 词库管理页
+    participant API as /api/catalog
+    participant DB as SQLite
+
+    Admin->>API: 读取词库
+    API->>DB: 读取词条、最新快照和 editVersion
+    DB-->>API: 返回当前词库
+    API-->>Admin: 返回词条、最新快照和 editVersion
+    Editor->>Admin: 填写译文并保存
+    Admin->>API: 提交 save 和 editVersion
+    alt 编辑版本已过期
+        API-->>Admin: HTTP 409，提示刷新词库
+    else 占位符校验失败
+        API-->>Admin: HTTP 422，提示缺失或多余的占位符
+    else 校验通过
+        API->>DB: 在事务中保存草稿
+        API-->>Admin: 返回最新词库和 editVersion
+    end
+    Editor->>Admin: 草稿保存后点击发布词库
+    Admin->>API: 提交 publish 和 editVersion
+    API->>DB: 校验编辑版本，有内容变更时追加快照
+    API-->>Admin: 返回当前发布版本
+```
+
+有源码引用的词条以源码为准，管理页只编辑译文。保存和发布都会校验占位符名称。英文可以重新排列 `{{name}}` 等占位符，名称集合须与原文一致。发布版本表示用户可见的英文快照，`editVersion` 用于发现同步或其他编辑造成的写入冲突。 [词库 API](src/app/api/catalog/route.ts) · [占位符校验](src/i18n/message.ts)
+
+## 首页怎样取词与切换语言
+
+`pnpm dev` 和 `pnpm build` 会先导出 `src/i18n/generated/messages.json`。中文资源来自源码提取，英文资源来自选中的发布快照。默认运行时读取 SQLite 的最新英文快照，所以发布后刷新即可生效。`I18N_REVISION=<版本号>` 在构建时固定英文快照，`I18N_REVISION=0` 只显示源码原文。 [导出脚本](tooling/export.ts) · [首页渲染入口](src/app/page.tsx)
+
+```mermaid
+flowchart TD
+    Request["请求首页"]
+    Language["读取 i18nextLng Cookie<br/>缺失或无效时使用 zh"]
+    Version{"构建时指定了 I18N_REVISION？"}
+    Live["从 SQLite 读取最新英文快照"]
+    Pinned["使用 messages.json 中的固定英文资源"]
+    Provider["用首屏语言和中英文资源初始化 TranslationProvider"]
+    SSR["服务端生成首屏 HTML<br/>浏览器以相同语言接管"]
+    Change["用户切换语言"]
+    Save["更新页面文案、html lang 和 Cookie"]
+
+    Request --> Language --> Version
+    Version -->|默认| Live --> Provider
+    Version -->|固定版本| Pinned --> Provider
+    Provider --> SSR --> Change --> Save
+    Save -->|下次刷新| Request
+```
+
+运行时，`t()` 根据词条 ID 查询当前语言。英文译文缺失时回退到中文资源，再以调用里的原文兜底。普通值由 i18next 插值。传入链接或样式标签等 React 元素时，运行时按译文中的占位符位置插入对应节点，因此切换语言时可以保留样式和交互。 [翻译入口](src/i18n/index.ts)
+
+根布局和首页都从 Cookie 解析首屏语言。切换语言时，`TranslationProvider` 响应 `languageChanged` 事件，更新 `html lang` 并写入 Cookie，下一次请求即可用同一种语言生成首屏。 [根布局](src/app/layout.tsx) · [TranslationProvider](src/i18n/TranslationProvider.tsx)
