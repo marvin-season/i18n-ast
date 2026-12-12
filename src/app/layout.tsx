@@ -1,7 +1,7 @@
 import { getPageLocales } from "./page-locales.ts";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
-import { defaultLocale } from "../i18n/config.ts";
+import { defaultLocale } from "i18n-ast/admin";
 import { localeCookieName, parseLocale } from "../i18n/locale-preference.ts";
 import "../styles.css";
 

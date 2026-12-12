@@ -12,13 +12,13 @@ import {
   X,
 } from "lucide-react";
 import PublishDialog from "./PublishDialog.tsx";
-import { publicationChanges, type Preview } from "./changes.ts";
-import { defaultLocale } from "../i18n/config.ts";
+import { publicationChanges, type Preview } from "i18n-ast/admin";
+import { defaultLocale } from "i18n-ast/admin";
 import LocaleForm from "./LocaleForm.tsx";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Message } from "i18n-ast/catalog";
-import type { CatalogAction, CatalogView } from "../i18n/catalog-view.ts";
+import type { CatalogAction, CatalogView } from "i18n-ast/admin";
 import MessageEditor, { type EditorSelection } from "./MessageEditor.tsx";
 import {
   field,

@@ -4,31 +4,30 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "sdk:pack": "pnpm --filter i18n-ast exec npm pack",
-    "sdk:build": "pnpm --filter i18n-ast build",
-    "postinstall": "pnpm sdk:build",
-    "pretest": "pnpm sdk:build",
+    "lib:pack": "pnpm --filter i18n-ast exec npm pack",
+    "lib:build": "pnpm --filter i18n-ast build",
+    "postinstall": "pnpm lib:build",
+    "pretest": "pnpm lib:build",
     "i18n:benchmark": "node tooling/benchmark.ts",
     "test:deployment": "node tooling/deployment.ts",
-    "i18n:check": "node tooling/check.ts",
-    "dev": "pnpm sdk:build && pnpm i18n:export && next dev --hostname 127.0.0.1",
-    "build": "pnpm sdk:build && pnpm i18n:export && next build",
+    "i18n:check": "i18n-ast check --sqlite",
+    "dev": "pnpm lib:build && pnpm i18n:export && next dev --hostname 127.0.0.1",
+    "build": "pnpm lib:build && pnpm i18n:export && next build",
     "lint": "eslint .",
     "i18n-setup": "pnpm i18n:sync && pnpm dev",
     "test": "vitest run",
     "pretty": "prettier --write .",
     "pretty:check": "prettier --check .",
-    "i18n:sync": "node tooling/sync.ts",
+    "i18n:sync": "i18n-ast scan --sqlite",
     "start": "next start --hostname 127.0.0.1",
-    "i18n:export": "node tooling/export.ts"
+    "i18n:export": "i18n-ast export --out src/i18n/generated/messages.json --sqlite"
   },
   "dependencies": {
     "i18n-ast": "workspace:*",
     "lucide-react": "^1.90.0",
     "next": "^16.5.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "zod": "^4.6.7"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

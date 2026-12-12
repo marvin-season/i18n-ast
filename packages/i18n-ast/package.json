@@ -5,7 +5,8 @@
   "files": [
     "dist",
     "loader.cjs",
-    "bin.js"
+    "bin.js",
+    "skills"
   ],
   "exports": {
     ".": "./dist/index.js",
@@ -13,7 +14,10 @@
     "./catalog": "./dist/catalog.js",
     "./extract": "./dist/extract.js",
     "./resources": "./dist/resources.js",
-    "./loader": "./loader.cjs"
+    "./loader": "./loader.cjs",
+    "./admin": "./dist/admin.js",
+    "./server": "./dist/server.js",
+    "./next": "./dist/next.js"
   },
   "types": "./dist/index.d.ts",
   "bin": {
@@ -27,7 +31,8 @@
     "node": "^22.18.0 || >=24.11.0"
   },
   "peerDependencies": {
-    "react": ">=18"
+    "react": ">=18",
+    "next": ">=16"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
@@ -40,5 +45,10 @@
     "i18next": "^27.2.11",
     "react-i18next": "^18.0.3",
     "zod": "^4.6.7"
+  },
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    }
   }
 }

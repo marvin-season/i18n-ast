@@ -10,7 +10,7 @@ importers:
     dependencies:
       i18n-ast:
         specifier: workspace:*
-        version: link:packages/sdk
+        version: link:packages/i18n-ast
       lucide-react:
         specifier: ^1.90.0
         version: 1.90.0(@types/react@19.3.3)(react@19.3.1)
@@ -23,9 +23,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -67,7 +64,7 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0))
 
-  packages/sdk:
+  packages/i18n-ast:
     dependencies:
       '@babel/parser':
         specifier: ^8.1.6
@@ -78,6 +75,9 @@ importers:
       i18next:
         specifier: ^27.2.11
         version: 27.2.11(typescript@6.0.3)
+      next:
+        specifier: '>=16'
+        version: 16.5.1(@babel/core@7.29.17)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: '>=18'
         version: 19.3.1

@@ -1,4 +1,4 @@
-import type { Candidate } from "../i18n/catalog-view.ts";
+import type { Candidate } from "i18n-ast/admin";
 import { useRef, useState, useEffect } from "react";
 import { Copy, Archive, ArchiveRestore, Trash2, Save } from "lucide-react";
 import AdminDialog, { dirty } from "./AdminDialog.tsx";

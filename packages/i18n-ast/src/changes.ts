@@ -1,4 +1,4 @@
-import type { CatalogView } from "../i18n/catalog-view.ts";
+import type { CatalogView } from "./catalog-view.ts";
 
 type Detail = {
   id: string;

@@ -1,4 +1,4 @@
 import { cache } from "react";
-import { readLocales } from "../server/locales.ts";
+import { readLocales } from "i18n-ast/server";
 
 export const getPageLocales = cache(readLocales);

@@ -9,9 +9,9 @@ import CartPage from "../src/app/examples/cart/page.tsx";
 import MeetingPage from "../src/app/examples/meeting/page.tsx";
 import AdminPage from "../src/app/admin/page.tsx";
 import RootLayout from "../src/app/layout.tsx";
-import type { CatalogAction, CatalogView } from "../src/i18n/catalog-view.ts";
+import type { CatalogAction, CatalogView } from "i18n-ast/admin";
 import { messageId } from "i18n-ast/core";
-import { readCatalog } from "../src/server/catalog-db.ts";
+import { readCatalog } from "i18n-ast/server";
 
 let language = "ko";
 vi.mock("next/headers", () => ({

@@ -1,13 +1,12 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import bundledSeed from "../../catalog/seed.json" with { type: "json" };
 import {
   parseCatalog,
   type Catalog,
   type Message,
   type Reference,
-} from "i18n-ast/catalog";
+} from "../catalog.ts";
 
 const schema = `
   CREATE TABLE catalog_state (id INTEGER PRIMARY KEY CHECK (id = 1), edit_version INTEGER NOT NULL);
@@ -172,20 +171,18 @@ function storeChanges(db: DatabaseSync, previous: Catalog, next: Catalog) {
     );
 }
 
-function databasePath() {
+export function databasePath() {
   return resolve(
     /* turbopackIgnore: true */ process.env.I18N_DB ||
       resolve(process.env.I18N_DATA_DIR || "data", "i18n.sqlite"),
   );
 }
 
-function seedCatalog() {
-  const customSeed = process.env.I18N_SEED;
-  return parseCatalog(
-    customSeed
-      ? readFileSync(/* turbopackIgnore: true */ customSeed, "utf8")
-      : JSON.stringify(bundledSeed),
-  );
+function seedCatalog(): Catalog {
+  const path = process.env.I18N_SEED || resolve("catalog/seed.json");
+  if (!process.env.I18N_SEED && !existsSync(path))
+    return { schemaVersion: 2, messages: {}, revisions: [] };
+  return parseCatalog(readFileSync(/* turbopackIgnore: true */ path, "utf8"));
 }
 
 export function inspectCatalog() {

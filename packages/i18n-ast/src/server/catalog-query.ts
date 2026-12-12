@@ -1,7 +1,7 @@
 import { readLocales } from "./locales.ts";
 import { queryCatalog, editVersion, revisionAt } from "./catalog-db.ts";
-import type { CatalogView, Candidate } from "../i18n/catalog-view.ts";
-import type { Reference } from "i18n-ast/catalog";
+import type { CatalogView, Candidate } from "../catalog-view.ts";
+import type { Reference } from "../catalog.ts";
 
 export function catalogPage(params = new URLSearchParams()): CatalogView {
   const locales = readLocales();

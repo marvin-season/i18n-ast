@@ -8,7 +8,7 @@ import {
   CatalogConflict,
   readCatalog,
   updateCatalog,
-} from "../src/server/catalog-db.ts";
+} from "i18n-ast/server";
 
 it("seeds SQLite once, persists drafts separately, and keeps immutable revisions", () => {
   const directory = mkdtempSync(join(tmpdir(), "i18n-sqlite-test-"));

@@ -1,11 +1,11 @@
 # i18n AST
 
-在 Next.js 页面里直接写原文，由 Babel 提取词条，在管理页编辑和发布译文。SQLite 保存草稿及发布版本。首页使用 react-i18next 渲染文案，默认在每次刷新时读取最新发布版本。
+[i18n-ast 接入指南](packages/i18n-ast/README.md) 包含安装、Skill、React 渲染、Next.js 配置和可选的服务端词库 API。
 
-源码提取、词库发布与首页渲染的流程见 [设计与原理](DESIGN.md)。
-第三方 SDK 的交付范围、现有缺陷和验收条件见 [开发迭代](ITERATION.md)。
+- `packages/i18n-ast` 是独立发布的国际化包。工作区安装时自动编译，修改后可用 `pnpm lib:build` 重建，`pnpm lib:pack` 生成 npm 安装包。
+- 根项目通过 `workspace:*` 使用公开入口。`src` 是 Next.js 示例应用，包含业务页面、管理界面和 API 路由。安装包不包含这些页面、路由或 `catalog` 演示数据。示例管理接口没有鉴权，仅供本地演示。
 
-使用 pnpm monorepo。根应用通过 `workspace:*` 引用 [packages/sdk](packages/sdk/README.md)。安装时自动编译 SDK，改动 SDK 后可用 `pnpm sdk:build` 单独重建。`pnpm sdk:pack` 在该目录生成 npm 安装包。
+下文介绍示例站的使用。另见 [设计与原理](DESIGN.md) 和 [开发迭代](ITERATION.md)。
 
 ## 启动
 

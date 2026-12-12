@@ -14,20 +14,33 @@ import {
   defaultLocale,
   type LocaleDraft,
   type LocaleOptions,
-} from "../i18n/config.ts";
+} from "../config.ts";
 
-function configPath() {
+export function configPath() {
   const explicit = process.env.I18N_LOCALES;
   const directory = process.env.I18N_DATA_DIR;
   const seed = resolve("catalog/locales.json");
-  if (explicit || !directory)
-    return resolve(/* turbopackIgnore: true */ explicit || seed);
-  const file = resolve(/* turbopackIgnore: true */ directory, "locales.json");
+  if (explicit) return resolve(/* turbopackIgnore: true */ explicit);
+  if (!directory && existsSync(seed)) return seed;
+  const file = resolve(
+    /* turbopackIgnore: true */ directory || "data",
+    "locales.json",
+  );
   if (!existsSync(file)) {
-    mkdirSync(directory, { recursive: true });
+    mkdirSync(directory || "data", { recursive: true });
     const tmp = file + "." + randomUUID() + ".tmp";
     try {
-      writeFileSync(tmp, readFileSync(seed), { flag: "wx" });
+      writeFileSync(
+        tmp,
+        existsSync(seed)
+          ? readFileSync(seed)
+          : JSON.stringify(
+              { zh: { label: "中文" }, en: { label: "English" } },
+              null,
+              2,
+            ),
+        { flag: "wx" },
+      );
       linkSync(tmp, file);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;

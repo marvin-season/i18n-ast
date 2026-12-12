@@ -1,5 +1,5 @@
 import type { LocaleOptions, LocaleDraft } from "./config.ts";
-import type { Catalog } from "i18n-ast/catalog";
+import type { Catalog } from "./catalog.ts";
 
 export type Candidate = {
   id: string;

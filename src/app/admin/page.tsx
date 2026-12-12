@@ -1,5 +1,5 @@
 import CatalogAdmin from "../../admin/CatalogAdmin.tsx";
-import { catalogPage } from "../../server/catalog-query.ts";
+import { catalogPage } from "i18n-ast/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

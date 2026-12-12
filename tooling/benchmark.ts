@@ -6,8 +6,8 @@ import {
   latestRevision,
   queryCatalog,
   readCatalog,
-} from "../src/server/catalog-db.ts";
-import { catalogPage } from "../src/server/catalog-query.ts";
+} from "i18n-ast/server";
+import { catalogPage } from "i18n-ast/server";
 const dir = mkdtempSync(join(tmpdir(), "catalog-bench-"));
 process.env.I18N_DB = join(dir, "bench.db");
 process.env.I18N_SEED = join(dir, "seed.json");

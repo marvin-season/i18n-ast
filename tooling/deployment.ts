@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { messageId } from "i18n-ast/core";
-import type { CatalogAction } from "../src/i18n/catalog-view.ts";
+import type { CatalogAction } from "i18n-ast/admin";
 
 const directory = mkdtempSync(join(tmpdir(), "i18n-deploy-"));
 const instances: ChildProcess[] = [];

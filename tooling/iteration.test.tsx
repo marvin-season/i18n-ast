@@ -8,7 +8,7 @@ import {
   validateTranslation,
 } from "i18n-ast";
 import { extractFile, pendingChanges } from "i18n-ast/extract";
-import { preview } from "../src/admin/changes.ts";
+import { preview } from "i18n-ast/admin";
 
 const source = "共 {{count}} 件商品";
 const id = messageId(source);

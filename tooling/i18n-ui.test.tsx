@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Trans as Text, useTranslation } from "i18n-ast";
-import { publicationChanges } from "../src/admin/changes.ts";
+import { publicationChanges } from "i18n-ast/admin";
 import CatalogAdmin from "../src/admin/CatalogAdmin.tsx";
 import MessageEditor from "../src/admin/MessageEditor.tsx";
 import RootLayout from "../src/app/layout.tsx";
