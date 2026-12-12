@@ -14,7 +14,7 @@ import {
 import { messageId, validateTranslation } from "../src/i18n/message.ts";
 import { extractFile, scanSources, transformTrans } from "./extract.ts";
 
-const emptyCatalog: Catalog = { schemaVersion: 1, messages: {}, revisions: [] };
+const emptyCatalog: Catalog = { schemaVersion: 2, messages: {}, revisions: [] };
 
 describe("translation extraction", () => {
   it("tracks the imported hook binding and reports dynamic calls", () => {
@@ -50,7 +50,7 @@ describe("translation extraction", () => {
     const catalog = saveMessage(emptyCatalog, undefined, {
       source: "订单",
       meaning: "导航菜单",
-      en: "Orders",
+      translations: { en: "Orders" },
       references: [],
       archived: false,
     });
@@ -66,17 +66,17 @@ describe("translation extraction", () => {
     ]);
     const synced = mergeExtraction(catalog, scan);
     expect(synced.messages[id]).toMatchObject({
-      en: "Orders",
+      translations: { en: "Orders" },
       references: [{ file: "src/New.tsx" }],
     });
     const removed = mergeExtraction(synced, new Map());
     expect(removed.messages[id]).toMatchObject({
-      en: "Orders",
+      translations: { en: "Orders" },
       archived: true,
       references: [],
     });
     expect(mergeExtraction(removed, scan).messages[id]).toMatchObject({
-      en: "Orders",
+      translations: { en: "Orders" },
       archived: false,
     });
   });
@@ -149,7 +149,7 @@ describe("published translations", () => {
       saveMessage(emptyCatalog, undefined, {
         source: "词库管理",
         meaning: "",
-        en: "<0>Catalog</0>",
+        translations: { en: "<0>Catalog</0>" },
         references: [],
         archived: false,
       }),
@@ -175,17 +175,23 @@ describe("published translations", () => {
     const message = {
       source,
       meaning: "",
-      en: "Hello, {{name}}",
+      translations: { en: "Hello, {{name}}" },
       references: [],
       archived: false,
     };
     expect(() =>
-      saveMessage(emptyCatalog, undefined, { ...message, en: "Hello" }),
+      saveMessage(emptyCatalog, undefined, {
+        ...message,
+        translations: { en: "Hello" },
+      }),
     ).toThrow("缺少占位符 name");
     const versionOne = publishCatalog(
       saveMessage(emptyCatalog, undefined, message),
     );
-    const draft = saveMessage(versionOne, id, { ...message, en: "" });
+    const draft = saveMessage(versionOne, id, {
+      ...message,
+      translations: { en: "" },
+    });
     expect(draft.revisions).toBe(versionOne.revisions);
 
     const versionTwo = publishCatalog(draft);
@@ -193,8 +199,8 @@ describe("published translations", () => {
     expect(parseCatalog(serializeCatalog(deleted))).toEqual(deleted);
     expect(deleted.messages[id]).toBeUndefined();
     expect(deleted.revisions).toEqual([
-      { version: 1, en: { [id]: message.en } },
-      { version: 2, en: {} },
+      { version: 1, translations: { en: { [id]: message.translations.en } } },
+      { version: 2, translations: {} },
     ]);
   });
 });

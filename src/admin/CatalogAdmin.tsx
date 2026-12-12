@@ -1,5 +1,7 @@
 "use client";
 
+import { defaultLocale } from "../i18n/config.ts";
+import LocaleForm from "./LocaleForm.tsx";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { Message } from "../i18n/catalog.ts";
@@ -15,18 +17,26 @@ import {
 const emptyMessage: Message = {
   source: "",
   meaning: "",
-  en: "",
+  translations: {},
   references: [],
   archived: false,
 };
 type Filter = "all" | "missing" | "translated" | "archived";
 const pageSizes = [10, 20, 50];
 
-function translationStatus(message: Message, published: string | undefined) {
+function translationStatus(
+  message: Message,
+  locale: string,
+  published: string | undefined,
+) {
   if (message.archived) return { state: "archived", text: "已归档" };
-  if (message.en && message.en === published)
+  if (
+    message.translations[locale] &&
+    message.translations[locale] === published
+  )
     return { state: "published", text: "已发布" };
-  if (message.en || published) return { state: "pending", text: "待发布" };
+  if (message.translations[locale] || published)
+    return { state: "pending", text: "待发布" };
   return { state: "missing", text: "待翻译" };
 }
 
@@ -42,6 +52,13 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
   const [error, setError] = useState("");
   const tableRef = useRef<HTMLTableElement>(null);
 
+  const [addingLocale, setAddingLocale] = useState(false);
+  const [selected, setSelected] = useState("");
+  const targets = Object.keys(catalog.locales).filter(
+    (code) => code !== defaultLocale,
+  );
+  const locale = targets.includes(selected) ? selected : targets[0];
+  const label = catalog.locales[locale]?.label;
   const messages = Object.entries(catalog.messages);
   const revision = catalog.revision;
   const needle = query.trim().toLowerCase();
@@ -49,11 +66,11 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
   const rows = messages.filter(([, message]) => {
     if (filter === "archived" ? !message.archived : message.archived)
       return false;
-    if (filter === "missing" && message.en) return false;
-    if (filter === "translated" && !message.en) return false;
+    if (filter === "missing" && message.translations[locale]) return false;
+    if (filter === "translated" && !message.translations[locale]) return false;
     return [
       message.source,
-      message.en,
+      message.translations[locale] ?? "",
       message.meaning,
       ...message.references.map(({ file }) => file),
     ].some((value) => value.toLowerCase().includes(needle));
@@ -96,6 +113,13 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
       }
       const next: CatalogView = await response.json();
       setCatalog(next);
+      if (command?.action === "addLocale") {
+        setSelected(Intl.getCanonicalLocales(command.draft.code)[0]);
+        setAddingLocale(false);
+        setQuery("");
+        setFilter("all");
+        setPage(1);
+      }
       if (command?.action !== "publish") setEditor(undefined);
       setNotice(
         command?.action === "publish"
@@ -150,6 +174,18 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
           </button>
           <button
             type="button"
+            className={secondaryButton}
+            disabled={busy || Boolean(editor) || addingLocale}
+            onClick={() => {
+              setAddingLocale(true);
+              setError("");
+              setNotice("");
+            }}
+          >
+            新增语种
+          </button>
+          <button
+            type="button"
             className={primaryButton}
             disabled={busy || Boolean(editor)}
             onClick={() => void update({ action: "publish" })}
@@ -159,6 +195,21 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
         </div>
       </header>
 
+      {addingLocale && (
+        <LocaleForm
+          busy={busy}
+          onClose={() => {
+            setAddingLocale(false);
+            setError("");
+          }}
+          onSave={(draft) =>
+            void update(
+              { action: "addLocale", draft },
+              "已新增语种 · " + draft.label,
+            )
+          }
+        />
+      )}
       {notice && (
         <p role="status" className="mt-4 text-sm text-accent">
           {notice}
@@ -177,6 +228,23 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
         aria-label="词条筛选"
         className="flex flex-wrap items-center gap-2 py-2 sm:gap-3 sticky top-0 z-30 bg-paper sm:h-20 sm:flex-nowrap sm:py-0"
       >
+        <select
+          aria-label="目标语种"
+          className="rounded-lg border border-line bg-white px-3.5 py-2 text-sm min-w-0 max-sm:flex-1 min-h-10"
+          disabled={busy || Boolean(editor) || !locale}
+          value={locale ?? ""}
+          onChange={(event) => {
+            setSelected(event.target.value);
+            setPage(1);
+          }}
+        >
+          {!locale && <option value="">暂无目标语种</option>}
+          {targets.map((code) => (
+            <option key={code} value={code}>
+              {catalog.locales[code].label}
+            </option>
+          ))}
+        </select>
         <input
           type="search"
           aria-label="搜索原文、译文、语义或文件"
@@ -198,14 +266,14 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
           }}
         >
           <option value="all">全部活跃词条</option>
-          <option value="missing">待翻译 · 英文</option>
-          <option value="translated">已填写 · 英文</option>
+          <option value="missing">待翻译</option>
+          <option value="translated">已填写</option>
           <option value="archived">已归档</option>
         </select>
         <button
           type="button"
           className={secondaryButton + " sm:ml-auto"}
-          disabled={busy}
+          disabled={busy || !locale || addingLocale}
           onClick={() => edit({ message: emptyMessage })}
         >
           新增词条
@@ -241,7 +309,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                   scope="col"
                   role="columnheader"
                 >
-                  英文译文
+                  {label} 译文
                 </th>
                 <th
                   className="px-4 py-3 font-medium text-xs w-24 sm:max-lg:px-2"
@@ -264,7 +332,11 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
               role="rowgroup"
             >
               {pageRows.map(([id, message]) => {
-                const status = translationStatus(message, revision?.en[id]);
+                const status = translationStatus(
+                  message,
+                  locale,
+                  revision?.translations[locale]?.[id],
+                );
                 return (
                   <tr
                     key={id}
@@ -293,9 +365,11 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                         className="mb-0.5 block text-xs text-muted sm:hidden"
                         aria-hidden="true"
                       >
-                        英文译文
+                        {label} 译文
                       </span>
-                      {message.en || <span className="text-muted">未填写</span>}
+                      {message.translations[locale] || (
+                        <span className="text-muted">未填写</span>
+                      )}
                     </td>
                     <td
                       className="px-4 py-3 align-top whitespace-nowrap text-muted max-sm:self-center max-sm:p-0 sm:max-lg:px-2"
@@ -317,7 +391,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                       <button
                         type="button"
                         className="font-medium text-accent rounded-md px-2 py-1 hover:bg-accent-soft max-sm:min-h-9 max-sm:px-3"
-                        disabled={busy}
+                        disabled={busy || !locale || addingLocale}
                         onClick={() => edit({ id, message })}
                       >
                         编辑
@@ -419,6 +493,8 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
           <MessageEditor
             key={editor.id ?? "new"}
             selection={editor}
+            locale={locale}
+            label={label}
             busy={busy}
             onClose={() => {
               setEditor(undefined);
@@ -432,7 +508,8 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                   draft: {
                     source: draft.source,
                     meaning: draft.meaning,
-                    en: draft.en,
+                    locale,
+                    text: draft.translations[locale] ?? "",
                   },
                 },
                 "已保存词条",

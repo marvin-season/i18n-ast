@@ -6,12 +6,16 @@ export type EditorSelection = { id?: string; message: Message };
 
 export default function MessageEditor({
   selection,
+  locale,
+  label,
   busy,
   onSave,
   onManage,
   onClose,
 }: {
   selection: EditorSelection;
+  locale: string;
+  label: string;
   busy: boolean;
   onSave: (draft: Message) => void;
   onManage: (id: string, action: "archive" | "restore" | "delete") => void;
@@ -76,12 +80,21 @@ export default function MessageEditor({
           />
         </label>
         <label className="block space-y-1.5 text-sm font-medium">
-          <span className="block">英文译文</span>
+          <span className="block">{label} 译文</span>
           <textarea
             className={field + " leading-6"}
             rows={3}
-            value={draft.en}
-            onChange={(event) => setDraft({ ...draft, en: event.target.value })}
+            lang={locale}
+            value={draft.translations[locale] ?? ""}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                translations: {
+                  ...draft.translations,
+                  [locale]: event.target.value,
+                },
+              })
+            }
           />
         </label>
         {hasReferences && (

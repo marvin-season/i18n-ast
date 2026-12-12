@@ -29,7 +29,10 @@ it("seeds SQLite once, persists drafts separately, and keeps immutable revisions
       (catalog) =>
         saveMessage(catalog, id, {
           ...catalog.messages[id],
-          en: "Sample Name",
+          translations: {
+            ...catalog.messages[id].translations,
+            en: "Sample Name",
+          },
         }),
       initial.editVersion,
     );
@@ -40,7 +43,7 @@ it("seeds SQLite once, persists drafts separately, and keeps immutable revisions
     );
     const published = updateCatalog(publishCatalog, draft.editVersion).catalog;
     expect(published.revisions.slice(0, -1)).toEqual(seed.revisions);
-    expect(published.revisions.at(-1)?.en[id]).toBe("Sample Name");
+    expect(published.revisions.at(-1)?.translations.en[id]).toBe("Sample Name");
     vi.stubEnv("I18N_SEED", join(directory, "missing.json"));
     expect(readCatalog().catalog).toEqual(published);
     expect(readFileSync(seedPath, "utf8")).toBe(seedContents);

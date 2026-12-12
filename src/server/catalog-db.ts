@@ -32,7 +32,7 @@ const schema = `
     message_id TEXT NOT NULL, locale TEXT NOT NULL, text TEXT NOT NULL,
     PRIMARY KEY (version, message_id, locale)
   );
-  PRAGMA user_version = 1;
+  PRAGMA user_version = 2;
 `;
 
 export class CatalogConflict extends Error {}
@@ -53,9 +53,7 @@ function loadCatalog(db: DatabaseSync): Catalog {
   const rows = db
     .prepare(
       `
-    SELECT id, source, meaning, archived, COALESCE(text, '') AS en
-    FROM messages LEFT JOIN translations ON translations.message_id = id AND locale = 'en'
-    ORDER BY messages.rowid
+    SELECT id, source, meaning, archived FROM messages ORDER BY rowid
   `,
     )
     .all() as unknown as Array<{
@@ -63,18 +61,22 @@ function loadCatalog(db: DatabaseSync): Catalog {
     source: string;
     meaning: string;
     archived: number;
-    en: string;
   }>;
   const messages: Record<string, Message> = {};
-  for (const { id, source, meaning, en, archived } of rows) {
+  for (const { id, source, meaning, archived } of rows) {
     messages[id] = {
       source,
       meaning,
-      en,
+      translations: {},
       references: [],
       archived: Boolean(archived),
     };
   }
+  const translations = db
+    .prepare("SELECT message_id, locale, text FROM translations")
+    .all() as { message_id: string; locale: string; text: string }[];
+  for (const { message_id, locale, text } of translations)
+    messages[message_id].translations[locale] = text;
   const references = db
     .prepare(
       `
@@ -85,22 +87,29 @@ function loadCatalog(db: DatabaseSync): Catalog {
   for (const { message_id, ...reference } of references) {
     messages[message_id].references.push(reference);
   }
-  const revisions = (
+  const revisions: Catalog["revisions"] = (
     db.prepare("SELECT version FROM revisions ORDER BY version").all() as {
       version: number;
     }[]
-  ).map(({ version }) => ({ version, en: {} as Record<string, string> }));
+  ).map(({ version }) => ({ version, translations: {} }));
   const released = db
     .prepare(
       `
-    SELECT version, message_id, text FROM revision_translations WHERE locale = 'en'
+    SELECT version, message_id, locale, text FROM revision_translations
     ORDER BY version, message_id
   `,
     )
-    .all() as { version: number; message_id: string; text: string }[];
+    .all() as {
+    version: number;
+    message_id: string;
+    locale: string;
+    text: string;
+  }[];
   for (const row of released)
-    revisions[row.version - 1].en[row.message_id] = row.text;
-  return { schemaVersion: 1, messages, revisions };
+    (revisions[row.version - 1].translations[row.locale] ??= {})[
+      row.message_id
+    ] = row.text;
+  return { schemaVersion: 2, messages, revisions };
 }
 
 function storeChanges(db: DatabaseSync, previous: Catalog, next: Catalog) {
@@ -116,10 +125,10 @@ function storeChanges(db: DatabaseSync, previous: Catalog, next: Catalog) {
     "INSERT INTO source_references VALUES (?, ?, ?, ?)",
   );
   const clearTranslation = db.prepare(
-    "DELETE FROM translations WHERE message_id = ? AND locale = 'en'",
+    "DELETE FROM translations WHERE message_id = ?",
   );
   const putTranslation = db.prepare(`
-    INSERT INTO translations VALUES (?, 'en', ?)
+    INSERT INTO translations VALUES (?, ?, ?)
     ON CONFLICT(message_id, locale) DO UPDATE SET text = excluded.text
   `);
   let changed = false;
@@ -138,8 +147,9 @@ function storeChanges(db: DatabaseSync, previous: Catalog, next: Catalog) {
       message.meaning,
       Number(message.archived),
     );
-    if (message.en) putTranslation.run(id, message.en);
-    else clearTranslation.run(id);
+    clearTranslation.run(id);
+    for (const [locale, text] of Object.entries(message.translations))
+      putTranslation.run(id, locale, text);
     clearReferences.run(id);
     for (const { file, line, column } of message.references)
       addReference.run(id, file, line, column);
@@ -147,13 +157,14 @@ function storeChanges(db: DatabaseSync, previous: Catalog, next: Catalog) {
 
   const addRevision = db.prepare("INSERT INTO revisions VALUES (?)");
   const releaseTranslation = db.prepare(
-    "INSERT INTO revision_translations VALUES (?, ?, 'en', ?)",
+    "INSERT INTO revision_translations VALUES (?, ?, ?, ?)",
   );
   for (const revision of next.revisions.slice(previous.revisions.length)) {
     changed = true;
     addRevision.run(revision.version);
-    for (const [id, text] of Object.entries(revision.en))
-      releaseTranslation.run(revision.version, id, text);
+    for (const [locale, table] of Object.entries(revision.translations))
+      for (const [id, text] of Object.entries(table))
+        releaseTranslation.run(revision.version, id, locale, text);
   }
   if (changed)
     db.exec(
@@ -182,12 +193,12 @@ function withDatabase<T>(operation: (db: DatabaseSync) => T) {
         db.exec(schema);
         storeChanges(
           db,
-          { schemaVersion: 1, messages: {}, revisions: [] },
+          { schemaVersion: 2, messages: {}, revisions: [] },
           seed,
         );
       });
     }
-    if (schemaVersion() !== 1)
+    if (schemaVersion() !== 2)
       throw new Error("当前程序无法读取此词库数据库版本。");
     return operation(db);
   } finally {

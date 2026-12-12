@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import {
   messageId,
@@ -10,23 +11,25 @@ const referenceSchema = z.strictObject({
   line: z.number().int().positive(),
   column: z.number().int().positive(),
 });
+const localeKey = z
+  .string()
+  .regex(/^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*$/)
+  .refine((key) => key !== "zh");
+const textSchema = z.string().refine((value) => Boolean(value.trim()));
 const messageSchema = z.strictObject({
   source: z.string().refine((value) => Boolean(value.trim())),
   meaning: z.string(),
-  en: z.string().refine((value) => !value || Boolean(value.trim())),
+  translations: z.record(localeKey, textSchema),
   references: z.array(referenceSchema),
   archived: z.boolean(),
 });
 const messageKey = z.string().startsWith("m_");
 const revisionSchema = z.strictObject({
   version: z.number().int().positive(),
-  en: z.record(
-    messageKey,
-    z.string().refine((value) => Boolean(value.trim())),
-  ),
+  translations: z.record(localeKey, z.record(messageKey, textSchema)),
 });
 const catalogSchema = z.strictObject({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   messages: z.record(messageKey, messageSchema),
   revisions: z.array(revisionSchema),
 });
@@ -48,20 +51,22 @@ export function parseCatalog(text: string): Catalog {
     if (message.archived && message.references.length) {
       throw new Error("已归档词条仍有源码引用：" + message.source);
     }
-    validateTranslation(message.source, message.en);
+    for (const translation of Object.values(message.translations))
+      validateTranslation(message.source, translation);
   }
   for (const [index, revision] of catalog.revisions.entries()) {
     if (revision.version !== index + 1)
       throw new Error("词库发布版本顺序无效。");
-    for (const [id, text] of Object.entries(revision.en)) {
-      const identity: unknown = JSON.parse(decodeURIComponent(id.slice(2)));
-      const [source, meaning] = z
-        .tuple([z.string().min(1), z.string()])
-        .parse(identity);
-      if (id !== messageId(source, meaning))
-        throw new Error("已发布词条 ID 无效。");
-      validateTranslation(source, text);
-    }
+    for (const table of Object.values(revision.translations))
+      for (const [id, text] of Object.entries(table)) {
+        const identity: unknown = JSON.parse(decodeURIComponent(id.slice(2)));
+        const [source, meaning] = z
+          .tuple([z.string().min(1), z.string()])
+          .parse(identity);
+        if (id !== messageId(source, meaning))
+          throw new Error("已发布词条 ID 无效。");
+        validateTranslation(source, text);
+      }
   }
   return catalog;
 }
@@ -86,17 +91,23 @@ export function saveMessage(
   const id = messageId(source, meaning);
   if (id !== previousId && catalog.messages[id])
     throw new Error("该原文和语义已存在。");
-  const inheritedTranslation =
-    existing && id !== previousId && draft.en === existing.en;
-  const en = !inheritedTranslation && draft.en.trim() ? draft.en : "";
-  validateTranslation(source, en);
+  const translations: Record<string, string> = {};
+  for (const [code, text] of Object.entries(draft.translations)) {
+    if (
+      !text.trim() ||
+      (id !== previousId && text === existing?.translations[code])
+    )
+      continue;
+    validateTranslation(source, text);
+    translations[code] = text;
+  }
 
   const messages = { ...catalog.messages };
   if (previousId && previousId !== id) delete messages[previousId];
   messages[id] = {
     source,
     meaning,
-    en,
+    translations,
     references: existing?.references ?? [],
     archived: existing?.archived ?? false,
   };
@@ -134,7 +145,7 @@ export function mergeExtraction(
     messages[id] = {
       source: message.source,
       meaning: message.meaning,
-      en: messages[id]?.en ?? "",
+      translations: messages[id]?.translations ?? {},
       references: message.references,
       archived: false,
     };
@@ -143,15 +154,16 @@ export function mergeExtraction(
 }
 
 export function publishCatalog(catalog: Catalog): Catalog {
-  const en: TranslationTable = {};
-  for (const id of Object.keys(catalog.messages).sort()) {
-    const message = catalog.messages[id];
-    if (message.archived || !message.en) continue;
-    validateTranslation(message.source, message.en);
-    en[id] = message.en;
+  const translations: Record<string, TranslationTable> = {};
+  for (const [id, message] of Object.entries(catalog.messages)) {
+    if (message.archived) continue;
+    for (const [code, text] of Object.entries(message.translations)) {
+      validateTranslation(message.source, text);
+      (translations[code] ??= {})[id] = text;
+    }
   }
-  const previous = catalog.revisions.at(-1);
-  if (JSON.stringify(en) === JSON.stringify(previous?.en ?? {})) return catalog;
-  const revision = { version: catalog.revisions.length + 1, en };
+  const previous = catalog.revisions.at(-1)?.translations ?? {};
+  if (isDeepStrictEqual(previous, translations)) return catalog;
+  const revision = { version: catalog.revisions.length + 1, translations };
   return { ...catalog, revisions: [...catalog.revisions, revision] };
 }

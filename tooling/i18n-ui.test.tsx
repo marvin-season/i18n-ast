@@ -9,7 +9,12 @@ import { messageId } from "../src/i18n/message.ts";
 
 const { cookies } = vi.hoisted(() => ({ cookies: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies }));
+vi.mock("../src/app/page-locales.ts", () => ({ getPageLocales: () => locales }));
 
+const locales = {
+  zh: { label: "简体中文", formatLocale: "zh-CN" },
+  en: { label: "English", formatLocale: "en-US" },
+};
 const messages = {
   zh: { [messageId("语言")]: "语言" },
   en: { [messageId("语言")]: "Language" },
@@ -199,7 +204,7 @@ describe("catalog layout", () => {
   const referenced = {
     source: "订单",
     meaning: "导航菜单",
-    en: "Orders",
+    translations: { en: "Orders" },
     archived: false,
     references: [{ file: "src/App.tsx", line: 12, column: 4 }],
   };
@@ -209,9 +214,13 @@ describe("catalog layout", () => {
     const html = renderToStaticMarkup(
       <CatalogAdmin
         initial={{
+          locales,
           editVersion: 1,
           messages: { [id]: referenced },
-          revision: { version: 1, en: { [id]: "Previous translation" } },
+          revision: {
+            version: 1,
+            translations: { en: { [id]: "Previous translation" } },
+          },
         }}
       />,
     );
@@ -237,7 +246,7 @@ describe("catalog layout", () => {
     );
     const html = renderToStaticMarkup(
       <CatalogAdmin
-        initial={{ editVersion: 1, messages, revision: undefined }}
+        initial={{ locales, editVersion: 1, messages, revision: undefined }}
       />,
     );
 
@@ -253,6 +262,8 @@ describe("catalog layout", () => {
   it("shows source references and keeps referenced metadata read-only", () => {
     const html = renderToStaticMarkup(
       <MessageEditor
+        locale="en"
+        label="English"
         selection={{
           id: messageId(referenced.source, referenced.meaning),
           message: referenced,

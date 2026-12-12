@@ -4,14 +4,20 @@ import Link from "next/link";
 
 import { useState } from "react";
 import { Trans, useTranslation } from "@/i18n";
-import { localeOptions, locales } from "@/i18n/config.ts";
+import type { LocaleOptions } from "@/i18n/config.ts";
 
 const sampleOrders = [
   { id: "A-1042", date: "2026-01-12", total: 1280.5, shipped: true },
   { id: "A-1043", date: "2026-01-15", total: 89, shipped: false },
 ];
 
-export default function App({ revision: version }: { revision: number }) {
+export default function App({
+  revision: version,
+  localeOptions,
+}: {
+  revision: number;
+  localeOptions: LocaleOptions;
+}) {
   const { language, changeLanguage } = useTranslation();
   const [count, setCount] = useState(0);
   const name = <Trans>张三</Trans>;
@@ -37,7 +43,7 @@ export default function App({ revision: version }: { revision: number }) {
             onChange={(event) => void changeLanguage(event.target.value)}
             className="rounded-lg border border-line bg-white px-3 py-2 min-h-10 font-medium"
           >
-            {locales.map((locale) => (
+            {Object.keys(localeOptions).map((locale) => (
               <option key={locale} value={locale}>
                 {localeOptions[locale].label}
               </option>
@@ -107,16 +113,15 @@ export default function App({ revision: version }: { revision: number }) {
           </p>
         </div>
       </section>
-      <DemoExamples />
+      <DemoExamples locale={localeOptions[language].formatLocale} />
     </main>
   );
 }
 
-function DemoExamples() {
-  const { t, language } = useTranslation();
+function DemoExamples({ locale }: { locale: string }) {
+  const { t } = useTranslation();
   const [displayName, setDisplayName] = useState("");
   const name = displayName.trim() || <Trans>访客</Trans>;
-  const locale = localeOptions[language].formatLocale;
   const dateFormat = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeZone: "UTC",

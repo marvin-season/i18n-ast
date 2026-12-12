@@ -1,0 +1,135 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { GET, POST } from "../src/app/api/catalog/route.ts";
+import HomePage from "../src/app/page.tsx";
+import AdminPage from "../src/app/admin/page.tsx";
+import RootLayout from "../src/app/layout.tsx";
+import type { CatalogAction, CatalogView } from "../src/i18n/catalog-view.ts";
+import { messageId } from "../src/i18n/message.ts";
+import { readCatalog } from "../src/server/catalog-db.ts";
+
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => ({ value: "ko" }) }),
+}));
+vi.mock("../src/i18n/generated/messages.json", () => ({
+  default: { pinned: false, revision: 0, messages: { zh: {} } },
+}));
+
+let directory: string;
+let path: string;
+const initial = {
+  zh: { label: "简体中文" },
+  en: { label: "English" },
+  ja: { label: "日本語" },
+};
+beforeEach(() => {
+  directory = mkdtempSync(join(tmpdir(), "i18n-locales-"));
+  path = join(directory, "locales.json");
+  writeFileSync(path, JSON.stringify(initial));
+  vi.stubEnv("I18N_LOCALES", path);
+  vi.stubEnv("I18N_DB", join(directory, "catalog.sqlite"));
+  vi.stubEnv("I18N_SEED", "catalog/seed.json");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(directory, { recursive: true, force: true });
+});
+
+async function send(command: CatalogAction, status = 200) {
+  const { editVersion } = await GET().json();
+  const response = await POST(
+    new Request("http://localhost/api/catalog", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command, editVersion }),
+    }),
+  );
+  expect(response.status).toBe(status);
+  return (await response.json()) as CatalogView;
+}
+async function home() {
+  return renderToStaticMarkup(await RootLayout({ children: await HomePage() }));
+}
+const korean = { code: "ko", label: "한국어", formatLocale: "ko-KR" };
+it("uses one live configuration for the admin, SSR, cookie and published translations", async () => {
+  const source = "国际化演示";
+  const id = messageId(source);
+  const original = readCatalog().catalog.messages[id].translations;
+  const save = (text: string) =>
+    send({
+      action: "save",
+      id,
+      draft: { source, meaning: "", locale: "ko", text },
+    });
+  expect(await home()).toContain('<html lang="zh">');
+  await send({ action: "addLocale", draft: korean });
+  expect(JSON.parse(readFileSync(path, "utf8")).ko.label).toBe("한국어");
+  expect(renderToStaticMarkup(AdminPage())).toContain('value="ko">한국어');
+  const draft = await save("국제화 데모");
+  expect(draft.messages[id].translations).toEqual({
+    ...original,
+    ko: "국제화 데모",
+  });
+  expect(await home()).toContain("国际化演示");
+  expect(await home()).not.toContain("국제화 데모");
+  const published = await send({ action: "publish" });
+  expect((await send({ action: "publish" })).revision).toEqual(
+    published.revision,
+  );
+  const html = await home();
+  expect(html).toContain('<html lang="ko">');
+  expect(html).toContain('value="ko" selected="">한국어');
+  expect(html).toContain("국제화 데모");
+  expect(html).toContain("订单记录示例");
+  writeFileSync(path, JSON.stringify({ zh: initial.zh }));
+  expect(await home()).not.toContain('value="ko"');
+  expect(await home()).toContain('<html lang="zh">');
+  expect(renderToStaticMarkup(AdminPage())).toContain("暂无目标语种");
+  writeFileSync(
+    path,
+    JSON.stringify({ zh: initial.zh, ko: { label: "한국어" } }),
+  );
+  expect(await home()).toContain("국제화 데모");
+  expect(renderToStaticMarkup(AdminPage())).toContain("국제화 데모");
+  await save("");
+  await send({ action: "publish" });
+  expect(await home()).toContain("国际化演示");
+  expect(readCatalog().catalog.messages[id].translations).toEqual(original);
+});
+
+it("rejects duplicate and invalid locales, unknown targets and broken placeholders", async () => {
+  for (const code of ["zh", "JA", "bad_code"])
+    await send({ action: "addLocale", draft: { ...korean, code } }, 422);
+  await send(
+    { action: "addLocale", draft: { ...korean, formatLocale: "!" } },
+    422,
+  );
+  for (const locale of ["zh", "ko", "ja"])
+    await send(
+      {
+        action: "save",
+        draft: { source: "你好，{{name}}", meaning: "", locale, text: "hello" },
+      },
+      422,
+    );
+  expect(JSON.parse(readFileSync(path, "utf8"))).toEqual(initial);
+});
+
+it("clears one seeded translation without changing other languages", async () => {
+  const id = messageId("张三");
+  const { ja, ...others } = readCatalog().catalog.messages[id].translations;
+  expect(ja).toBe("張三");
+  await send({
+    action: "save",
+    id,
+    draft: { source: "张三", meaning: "", locale: "ja", text: "" },
+  });
+  await send({ action: "publish" });
+  expect(
+    readCatalog().catalog.revisions.at(-1)?.translations.ja[id],
+  ).toBeUndefined();
+  expect(readCatalog().catalog.messages[id].translations).toEqual(others);
+});

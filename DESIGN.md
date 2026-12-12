@@ -13,7 +13,7 @@ flowchart TD
     Sync["pnpm i18n:sync"]
     Draft[("SQLite 词条、草稿译文与源码引用")]
     Admin["词库管理页 /admin"]
-    Snapshot[("SQLite 已发布的英文快照")]
+    Snapshot[("SQLite 已发布的多语种快照")]
     Export["pnpm i18n:export"]
     Bundle["构建产物 messages.json"]
     Home["Next.js 首页"]
@@ -25,7 +25,7 @@ flowchart TD
     Admin -->|保存译文| Draft
     Draft -->|在管理页发布| Snapshot
     AST -->|中文原文| Export
-    Snapshot -->|选定版本的英文译文| Export
+    Snapshot -->|选定版本的译文| Export
     Export --> Bundle
     Snapshot -->|默认模式读取最新版本| Home
     Bundle -->|中文原文与固定版本译文| Home
@@ -59,7 +59,7 @@ t("订单", { meaning: "商品列表" });
 
 ## 草稿、发布与并发编辑
 
-SQLite 以 `messages`、`translations` 和 `source_references` 保存当前词条、英文草稿和源码引用。发布时，系统把未归档且有英文译文的词条写入 `revisions` 和 `revision_translations`。新快照与上一个版本内容相同时沿用原版本。历史快照独立保存，后续编辑、归档或删除词条不会改写它们。 [词库规则](src/i18n/catalog.ts) · [SQLite 存储](src/server/catalog-db.ts)
+SQLite 以 `messages`、`translations` 和 `source_references` 保存当前词条、各语种译文草稿和源码引用。发布时，系统把未归档且有译文的词条写入 `revisions` 和 `revision_translations`。新快照与上一个版本内容相同时沿用原版本。历史快照独立保存，后续编辑、归档或删除词条不会改写它们。 [词库规则](src/i18n/catalog.ts) · [SQLite 存储](src/server/catalog-db.ts)
 
 ```mermaid
 sequenceDiagram
@@ -88,20 +88,20 @@ sequenceDiagram
     API-->>Admin: 返回当前发布版本
 ```
 
-有源码引用的词条以源码为准，管理页只编辑译文。保存和发布都会校验具名占位符与编号标签。英文可以调整它们的位置，须保留原有名称和编号标签的闭合形式。发布版本表示用户可见的英文快照，`editVersion` 用于发现同步或其他编辑造成的写入冲突。 [词库 API](src/app/api/catalog/route.ts) · [占位符校验](src/i18n/message.ts)
+有源码引用的词条以源码为准，管理页只编辑译文。保存和发布都会校验具名占位符与编号标签。译文可以调整它们的位置，须保留原有名称和编号标签的闭合形式。发布版本表示用户可见的多语种快照，`editVersion` 用于发现同步或其他编辑造成的写入冲突。 [词库 API](src/app/api/catalog/route.ts) · [占位符校验](src/i18n/message.ts)
 
 ## 首页怎样取词与切换语言
 
-`pnpm dev` 和 `pnpm build` 会先导出 `src/i18n/generated/messages.json`。中文资源来自源码提取，英文资源来自选中的发布快照。默认运行时读取 SQLite 的最新英文快照，所以发布后刷新即可生效。`I18N_REVISION=<版本号>` 在构建时固定英文快照，`I18N_REVISION=0` 只显示源码原文。 [导出脚本](tooling/export.ts) · [首页渲染入口](src/app/page.tsx)
+`pnpm dev` 和 `pnpm build` 会先导出 `src/i18n/generated/messages.json`。中文资源来自源码提取，各语种译文来自选中的发布快照。默认运行时读取 SQLite 的最新多语种快照，所以发布后刷新即可生效。`I18N_REVISION=<版本号>` 在构建时固定多语种快照，`I18N_REVISION=0` 只显示源码原文。 [导出脚本](tooling/export.ts) · [首页渲染入口](src/app/page.tsx)
 
 ```mermaid
 flowchart TD
     Request["请求首页"]
     Language["读取 i18nextLng Cookie<br/>缺失或无效时使用 zh"]
     Version{"构建时指定了 I18N_REVISION？"}
-    Live["从 SQLite 读取最新英文快照"]
-    Pinned["使用 messages.json 中的固定英文资源"]
-    Provider["用首屏语言和中英文资源初始化 TranslationProvider"]
+    Live["从 SQLite 读取最新多语种快照"]
+    Pinned["使用 messages.json 中的固定版本译文"]
+    Provider["用首屏语言和多语种资源初始化 TranslationProvider"]
     SSR["服务端生成首屏 HTML<br/>浏览器以相同语言接管"]
     Change["用户切换语言"]
     Save["更新页面文案、html lang 和 Cookie"]
@@ -113,6 +113,6 @@ flowchart TD
     Save -->|下次刷新| Request
 ```
 
-运行时，`t()` 和 `<Trans>` 都根据词条 ID 查询当前语言。英文译文缺失时回退到中文资源，再以源码原文兜底。`<Trans>` 按译文中的编号标签重组 JSX，保留源码定义的元素属性。 [翻译入口](src/i18n/index.ts) · [Trans](src/i18n/Trans.tsx)
+运行时，`t()` 和 `<Trans>` 都根据词条 ID 查询当前语言。译文缺失时回退到中文资源，再以源码原文兜底。`<Trans>` 按译文中的编号标签重组 JSX，保留源码定义的元素属性。 [翻译入口](src/i18n/index.ts) · [Trans](src/i18n/Trans.tsx)
 
-根布局和首页都从 Cookie 解析首屏语言。切换语言时，`TranslationProvider` 响应 `languageChanged` 事件，更新 `html lang` 并写入 Cookie，下一次请求即可用同一种语言生成首屏。 [根布局](src/app/layout.tsx) · [TranslationProvider](src/i18n/TranslationProvider.tsx)
+管理页与首页共用 [语种配置](catalog/locales.json)，后台新增语种会更新该文件。根布局和首页按配置校验 Cookie 并确定首屏语言。切换语言时，`TranslationProvider` 响应 `languageChanged` 事件，更新 `html lang` 并写入 Cookie，下一次请求即可用同一种语言生成首屏。 [根布局](src/app/layout.tsx) · [TranslationProvider](src/i18n/TranslationProvider.tsx)

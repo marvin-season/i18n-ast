@@ -1,3 +1,5 @@
+import { readLocales } from "../src/server/locales.ts";
+import { defaultLocale } from "../src/i18n/config.ts";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,17 +21,22 @@ try {
 
   const { messages, diagnostics } = scanSources(root);
   if (diagnostics.length) throw new Error(diagnostics.join("\n"));
-  const zh: TranslationTable = {};
-  const en: TranslationTable = {};
-  for (const id of [...messages.keys()].sort()) {
-    const message = messages.get(id)!;
-    zh[id] = message.source;
-    const translation = snapshot?.en[id];
-    if (translation) en[id] = translation;
-    else
-      console.warn(
-        `[i18n] 缺少英文译文：${message.source} (${message.references[0].file}:${message.references[0].line})`,
-      );
+  const locales = readLocales();
+  const resources: Record<string, TranslationTable> = {};
+  for (const [code, { label }] of Object.entries(locales)) {
+    const table: TranslationTable = {};
+    for (const [id, message] of messages) {
+      const translation =
+        code === defaultLocale
+          ? message.source
+          : snapshot?.translations[code]?.[id];
+      if (translation) table[id] = translation;
+      else
+        console.warn(
+          `[i18n] 缺少 ${label} 译文：${message.source} (${message.references[0].file}:${message.references[0].line})`,
+        );
+    }
+    resources[code] = table;
   }
 
   const revision = snapshot?.version ?? 0;
@@ -40,7 +47,11 @@ try {
     writeFileSync(
       temporary,
       JSON.stringify(
-        { revision, pinned: requested !== undefined, messages: { zh, en } },
+        {
+          revision,
+          pinned: requested !== undefined,
+          messages: resources,
+        },
         null,
         2,
       ) + "\n",

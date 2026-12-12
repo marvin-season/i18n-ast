@@ -1,6 +1,5 @@
 import { useTranslation as useReactTranslation } from "react-i18next";
 import { defaultLocale } from "./config.ts";
-import { parseLocale } from "./locale-preference.ts";
 import { messageId } from "./message.ts";
 
 export { Trans, TransValue } from "./Trans.tsx";
@@ -27,7 +26,7 @@ export function useTranslation() {
   }
 
   return {
-    language: parseLocale(i18n.language) ?? defaultLocale,
+    language: i18n.language ?? defaultLocale,
     changeLanguage: i18n.changeLanguage.bind(i18n),
     t,
   };

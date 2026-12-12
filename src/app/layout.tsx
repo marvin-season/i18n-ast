@@ -1,3 +1,4 @@
+import { getPageLocales } from "./page-locales.ts";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { defaultLocale } from "../i18n/config.ts";
@@ -11,6 +12,7 @@ export default async function RootLayout({
 }) {
   const storedLocale = parseLocale(
     (await cookies()).get(localeCookieName)?.value,
+    getPageLocales(),
   );
 
   return (

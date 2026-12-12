@@ -1,3 +1,4 @@
+import { readLocales } from "../../server/locales.ts";
 import CatalogAdmin from "../../admin/CatalogAdmin.tsx";
 import { readCatalog } from "../../server/catalog-db.ts";
 
@@ -10,6 +11,7 @@ export default function AdminPage() {
   return (
     <CatalogAdmin
       initial={{
+        locales: readLocales(),
         editVersion,
         messages: catalog.messages,
         revision: catalog.revisions.at(-1),
