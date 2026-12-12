@@ -2,13 +2,13 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
-import { parseCatalog, publishCatalog, saveMessage } from "i18n-ast/catalog";
-import { messageId } from "i18n-ast/core";
+import { parseCatalog, publishCatalog, saveMessage } from "@marvin-season/i18n-ast/catalog";
+import { messageId } from "@marvin-season/i18n-ast/core";
 import {
   CatalogConflict,
   readCatalog,
   updateCatalog,
-} from "i18n-ast/server";
+} from "@marvin-season/i18n-ast/server";
 
 it("seeds SQLite once, persists drafts separately, and keeps immutable revisions", () => {
   const directory = mkdtempSync(join(tmpdir(), "i18n-sqlite-test-"));

@@ -1,4 +1,4 @@
-import { withI18n } from "i18n-ast/next";
+import { withI18n } from "@marvin-season/i18n-ast/next";
 
 export default withI18n({
   async redirects() {

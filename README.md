@@ -21,7 +21,7 @@ pnpm i18n-setup
 ## 在源码中声明词条
 
 ```tsx
-import { useTranslation } from "i18n-ast";
+import { useTranslation } from "@marvin-season/i18n-ast";
 
 function Greeting({ name }: { name: string }) {
   const { t } = useTranslation();
@@ -36,12 +36,12 @@ function Greeting({ name }: { name: string }) {
 }
 ```
 
-提取器识别从 `i18n-ast` 或 `@/i18n` 导入的 `useTranslation` 所解构出的 `t`，也支持 `const tr = useTranslation()` 后调用 `tr.t()`。支持普通字符串和无表达式的模板字符串，第二个参数为内联对象。动态值通过具名占位符传入。原文和 `meaning` 共同确定词条，文件位置只用于查看源码引用。移动调用或增减其他词条会保留原译文。改动原文后会创建待翻译词条，最后一处引用移除的旧词条会归档。
+提取器识别从 `@marvin-season/i18n-ast` 或 `@/i18n` 导入的 `useTranslation` 所解构出的 `t`，也支持 `const tr = useTranslation()` 后调用 `tr.t()`。支持普通字符串和无表达式的模板字符串，第二个参数为内联对象。动态值通过具名占位符传入。原文和 `meaning` 共同确定词条，文件位置只用于查看源码引用。移动调用或增减其他词条会保留原译文。改动原文后会创建待翻译词条，最后一处引用移除的旧词条会归档。
 
 ### 在一条文案里使用 JSX
 
 ```tsx
-import { Trans } from "i18n-ast";
+import { Trans } from "@marvin-season/i18n-ast";
 
 function Greeting({ name }: { name: string }) {
   return (

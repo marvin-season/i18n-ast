@@ -35,7 +35,7 @@ flowchart TD
 
 ## 源码提取与词条身份
 
-组件从 `i18n-ast` 导入 `useTranslation`，可解构 `t` 或通过 Hook 返回对象的 `.t()` 调用。提取器用 Babel 的作用域绑定追溯被调用的函数，确定它来自这一处导入。普通字符串和无表达式的模板字符串可以静态提取，动态内容通过内联对象传给具名占位符。提取器发现无效的调用时会报告文件、行和列，`i18n:sync` 会在写入 SQLite 前终止。 [提取器](packages/i18n-ast/src/extract.ts) · [同步命令](packages/i18n-ast/src/cli.ts)
+组件从 `@marvin-season/i18n-ast` 导入 `useTranslation`，可解构 `t` 或通过 Hook 返回对象的 `.t()` 调用。提取器用 Babel 的作用域绑定追溯被调用的函数，确定它来自这一处导入。普通字符串和无表达式的模板字符串可以静态提取，动态内容通过内联对象传给具名占位符。提取器发现无效的调用时会报告文件、行和列，`i18n:sync` 会在写入 SQLite 前终止。 [提取器](packages/i18n-ast/src/extract.ts) · [同步命令](packages/i18n-ast/src/cli.ts)
 
 ```tsx
 t("你好，{{name}}", { name });

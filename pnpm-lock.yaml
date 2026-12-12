@@ -8,7 +8,7 @@ importers:
 
   .:
     dependencies:
-      i18n-ast:
+      '@marvin-season/i18n-ast':
         specifier: workspace:*
         version: link:packages/i18n-ast
       lucide-react:

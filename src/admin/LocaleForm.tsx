@@ -2,7 +2,7 @@ import { Save } from "lucide-react";
 import AdminDialog from "./AdminDialog.tsx";
 import { field, primaryButton, dialogFooter } from "./styles.ts";
 
-import type { LocaleDraft } from "i18n-ast/admin";
+import type { LocaleDraft } from "@marvin-season/i18n-ast/admin";
 
 export default function LocaleForm({
   busy,

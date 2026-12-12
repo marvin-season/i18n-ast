@@ -6,9 +6,9 @@ import {
   useTranslation,
   messageId,
   validateTranslation,
-} from "i18n-ast";
-import { extractFile, pendingChanges } from "i18n-ast/extract";
-import { preview } from "i18n-ast/admin";
+} from "@marvin-season/i18n-ast";
+import { extractFile, pendingChanges } from "@marvin-season/i18n-ast/extract";
+import { preview } from "@marvin-season/i18n-ast/admin";
 
 const source = "共 {{count}} 件商品";
 const id = messageId(source);
@@ -53,7 +53,7 @@ describe("plural branches", () => {
 });
 it("identifies member calls and reports sync changes", () => {
   const { messages, diagnostics } = extractFile(
-    'import {useTranslation} from "i18n-ast"; const tr=useTranslation();tr.t("保存");tr.t(name);useTranslation().t("新增")',
+    'import {useTranslation} from "@marvin-season/i18n-ast"; const tr=useTranslation();tr.t("保存");tr.t(name);useTranslation().t("新增")',
     "client.ts",
   );
   expect(diagnostics[0]).toContain("client.ts:1:");

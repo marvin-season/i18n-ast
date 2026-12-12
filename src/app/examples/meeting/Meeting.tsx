@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Globe2 } from "lucide-react";
-import { Trans, useTranslation } from "i18n-ast";
+import { Trans, useTranslation } from "@marvin-season/i18n-ast";
 import DemoHeader from "../../../DemoHeader.tsx";
 import type { DemoProps } from "../../DemoPage.tsx";
 

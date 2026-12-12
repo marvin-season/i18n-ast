@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { House, ShoppingCart, CalendarClock } from "lucide-react";
-import { Trans, useTranslation } from "i18n-ast";
+import { Trans, useTranslation } from "@marvin-season/i18n-ast";
 import {
   localeCookieAttributes,
   localeCookieName,

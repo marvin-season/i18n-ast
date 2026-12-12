@@ -1,12 +1,12 @@
 import { cookies } from "next/headers";
 import type { ComponentType } from "react";
-import type { LocaleOptions } from "i18n-ast/admin";
-import { TranslationProvider } from "i18n-ast";
+import type { LocaleOptions } from "@marvin-season/i18n-ast/admin";
+import { TranslationProvider } from "@marvin-season/i18n-ast";
 import { getPageLocales } from "./page-locales.ts";
-import { defaultLocale } from "i18n-ast/admin";
+import { defaultLocale } from "@marvin-season/i18n-ast/admin";
 import catalog from "../i18n/generated/messages.json";
 import { localeCookieName, parseLocale } from "../i18n/locale-preference.ts";
-import { getTranslations } from "i18n-ast/server";
+import { getTranslations } from "@marvin-season/i18n-ast/server";
 
 export type DemoProps = { revision: number; localeOptions: LocaleOptions };
 

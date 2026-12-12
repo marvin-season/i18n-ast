@@ -4,8 +4,8 @@ import DemoHeader from "./DemoHeader.tsx";
 import Link from "next/link";
 
 import { useState } from "react";
-import { Trans, useTranslation } from "i18n-ast";
-import type { LocaleOptions } from "i18n-ast/admin";
+import { Trans, useTranslation } from "@marvin-season/i18n-ast";
+import type { LocaleOptions } from "@marvin-season/i18n-ast/admin";
 
 const sampleOrders = [
   { id: "A-1042", date: "2026-01-12", total: 1280.5, shipped: true },

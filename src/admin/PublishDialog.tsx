@@ -1,6 +1,6 @@
 import { Upload } from "lucide-react";
 import AdminDialog from "./AdminDialog.tsx";
-import type { Preview } from "i18n-ast/admin";
+import type { Preview } from "@marvin-season/i18n-ast/admin";
 import { dialogFooter, primaryButton, secondaryButton } from "./styles.ts";
 
 export default function PublishDialog({

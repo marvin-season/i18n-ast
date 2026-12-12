@@ -1,13 +1,13 @@
-# i18n-ast
+# @marvin-season/i18n-ast
 
 React 18+ 的原文翻译包。CLI 和可选的服务端入口使用 Node 22.18+ 的 22.x 或 24.11+。无需安装 Next.js、部署示例站或复制管理页面。
 
 ## 安装与自动接入
 
-在源码仓库运行 `pnpm lib:pack`，再在目标项目中运行以下命令。
+在目标项目中运行以下命令。
 
 ```sh
-pnpm add /path/to/i18n-ast-0.1.0.tgz
+pnpm add @marvin-season/i18n-ast
 pnpm exec i18n-ast install-skill
 ```
 
@@ -28,7 +28,7 @@ pnpm exec i18n-ast export --src client --revision 1 --out public/messages.json
 ## 渲染
 
 ```tsx
-import { TranslationProvider, Trans, useTranslation } from "i18n-ast";
+import { TranslationProvider, Trans, useTranslation } from "@marvin-season/i18n-ast";
 import resources from "./public/messages.json";
 
 function Cart({ count }: { count: number }) {
@@ -56,10 +56,10 @@ export default function App() {
 }
 ```
 
-宿主通过 `onLanguageChange` 持久化偏好。带变量的 Trans 须在 JSX 编译前执行转换。Webpack 配置 `{ test: /\\.[jt]sx$/, exclude: /node_modules/, enforce: "pre", loader: require.resolve("i18n-ast/loader") }`，Vite 可使用以下插件。
+宿主通过 `onLanguageChange` 持久化偏好。带变量的 Trans 须在 JSX 编译前执行转换。Webpack 配置 `{ test: /\.[jt]sx$/, exclude: /node_modules/, enforce: "pre", loader: require.resolve("@marvin-season/i18n-ast/loader") }`，Vite 可使用以下插件。
 
 ```js
-import { transformTrans } from "i18n-ast/extract";
+import { transformTrans } from "@marvin-season/i18n-ast/extract";
 
 export default {
   plugins: [
@@ -75,14 +75,14 @@ export default {
 };
 ```
 
-浏览器可使用 `i18n-ast/core` 的 messageId 和 validateTranslation。Node 工具可使用 `i18n-ast/catalog`、`i18n-ast/extract` 和 `i18n-ast/resources`。
+浏览器可使用 `@marvin-season/i18n-ast/core` 的 messageId 和 validateTranslation。Node 工具可使用 `@marvin-season/i18n-ast/catalog`、`@marvin-season/i18n-ast/extract` 和 `@marvin-season/i18n-ast/resources`。
 
 ## Next.js 16
 
 在 next.config.ts 中用 `withI18n` 包裹已有配置，自动注册 Turbopack 和 Webpack 的 Trans 转换。使用 Hook 的组件须为客户端组件。
 
 ```ts
-import { withI18n } from "i18n-ast/next";
+import { withI18n } from "@marvin-season/i18n-ast/next";
 export default withI18n({});
 ```
 
@@ -96,7 +96,7 @@ import {
   executeCatalogAction,
   getTranslations,
   previewPublication,
-} from "i18n-ast/server";
+} from "@marvin-season/i18n-ast/server";
 
 const { editVersion } = catalogPage(new URLSearchParams({ locale: "en" }));
 executeCatalogAction(
@@ -112,7 +112,7 @@ executeCatalogAction({ action: "publish" }, preview.editVersion);
 const { messages, locales, revision } = getTranslations();
 ```
 
-已有词条在 save 时传入 id。支持 addLocale、save、archive、restore、delete、publish 和 release。使用 `candidates(id, locale)` 查找相似译文，`previewPublication(version)` 对比历史版本。发生 CatalogConflict 时刷新数据后再确认操作。管理前端可从 `i18n-ast/admin` 引入 CatalogView、CatalogAction 等类型和预览工具。
+已有词条在 save 时传入 id。支持 addLocale、save、archive、restore、delete、publish 和 release。使用 `candidates(id, locale)` 查找相似译文，`previewPublication(version)` 对比历史版本。发生 CatalogConflict 时刷新数据后再确认操作。管理前端可从 `@marvin-season/i18n-ast/admin` 引入 CatalogView、CatalogAction 等类型和预览工具。
 
 在服务端按请求调用 `getTranslations()`，将 messages 交给 TranslationProvider。草稿发布前不可见。也可以传入 export 生成的资源对象，使用 `--revision` 或 SQLite 模式的 I18N_REVISION 固定版本。
 

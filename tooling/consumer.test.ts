@@ -15,7 +15,7 @@ import {
   executeCatalogAction,
   getTranslations,
   previewPublication,
-} from "i18n-ast/server";
+} from "@marvin-season/i18n-ast/server";
 
 const bin = resolve("node_modules/.bin/i18n-ast");
 let directory: string;
@@ -44,7 +44,7 @@ it("uses one empty SQLite catalog across the CLI and server without app files", 
   mkdirSync(join(directory, "src"));
   writeFileSync(
     join(directory, "src/button.ts"),
-    'import {useTranslation} from "i18n-ast"; export function Label(){const {t}=useTranslation(); return t("保存");}',
+    'import {useTranslation} from "@marvin-season/i18n-ast"; export function Label(){const {t}=useTranslation(); return t("保存");}',
   );
   expect(() => cli("check", "--sqlite")).toThrow();
   expect(existsSync(join(directory, "data"))).toBe(false);

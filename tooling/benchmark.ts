@@ -1,13 +1,13 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { messageId } from "i18n-ast/core";
+import { messageId } from "@marvin-season/i18n-ast/core";
 import {
   latestRevision,
   queryCatalog,
   readCatalog,
-} from "i18n-ast/server";
-import { catalogPage } from "i18n-ast/server";
+} from "@marvin-season/i18n-ast/server";
+import { catalogPage } from "@marvin-season/i18n-ast/server";
 const dir = mkdtempSync(join(tmpdir(), "catalog-bench-"));
 process.env.I18N_DB = join(dir, "bench.db");
 process.env.I18N_SEED = join(dir, "seed.json");

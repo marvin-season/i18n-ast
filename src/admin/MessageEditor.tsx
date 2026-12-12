@@ -1,8 +1,8 @@
-import type { Candidate } from "i18n-ast/admin";
+import type { Candidate } from "@marvin-season/i18n-ast/admin";
 import { useRef, useState, useEffect } from "react";
 import { Copy, Archive, ArchiveRestore, Trash2, Save } from "lucide-react";
 import AdminDialog, { dirty } from "./AdminDialog.tsx";
-import type { Message } from "i18n-ast/catalog";
+import type { Message } from "@marvin-season/i18n-ast/catalog";
 import {
   dialogFooter,
   field,

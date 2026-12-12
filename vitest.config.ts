@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
-import { transformTrans } from "i18n-ast/extract";
+import { transformTrans } from "@marvin-season/i18n-ast/extract";
 
 export default defineConfig({
   resolve: { alias: { "@": resolve("src") } },

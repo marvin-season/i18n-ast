@@ -1,5 +1,5 @@
 import CatalogAdmin from "../../admin/CatalogAdmin.tsx";
-import { catalogPage } from "i18n-ast/server";
+import { catalogPage } from "@marvin-season/i18n-ast/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

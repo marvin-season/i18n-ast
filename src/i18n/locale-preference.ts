@@ -1,4 +1,4 @@
-import type { LocaleOptions } from "i18n-ast/admin";
+import type { LocaleOptions } from "@marvin-season/i18n-ast/admin";
 
 export const localeCookieName = "i18nextLng";
 export const localeCookieAttributes = "Path=/; Max-Age=31536000; SameSite=Lax";

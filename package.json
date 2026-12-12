@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "lib:pack": "pnpm --filter i18n-ast exec npm pack",
-    "lib:build": "pnpm --filter i18n-ast build",
+    "lib:pack": "pnpm --filter @marvin-season/i18n-ast exec npm pack",
+    "lib:build": "pnpm --filter @marvin-season/i18n-ast build",
     "postinstall": "pnpm lib:build",
     "pretest": "pnpm lib:build",
     "i18n:benchmark": "node tooling/benchmark.ts",
@@ -23,7 +23,7 @@
     "i18n:export": "i18n-ast export --out src/i18n/generated/messages.json --sqlite"
   },
   "dependencies": {
-    "i18n-ast": "workspace:*",
+    "@marvin-season/i18n-ast": "workspace:*",
     "lucide-react": "^1.90.0",
     "next": "^16.5.1",
     "react": "^19.3.1",

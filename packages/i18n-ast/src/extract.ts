@@ -12,7 +12,7 @@ import {
 import { isDeepStrictEqual } from "node:util";
 import type { Catalog, ExtractedMessage } from "./catalog.ts";
 
-const translationModules = ["i18n-ast", "@/i18n"];
+const translationModules = ["@marvin-season/i18n-ast", "i18n-ast", "@/i18n"];
 
 function isProjectImport(path: NodePath, name: string, importedName: string) {
   const binding = path.scope.getBinding(name)?.path;
