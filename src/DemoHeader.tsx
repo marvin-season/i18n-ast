@@ -1,9 +1,14 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { House, ShoppingCart, CalendarClock } from "lucide-react";
-import { Trans, useTranslation } from "@/i18n";
+import { Trans, useTranslation } from "i18n-ast";
+import {
+  localeCookieAttributes,
+  localeCookieName,
+} from "./i18n/locale-preference.ts";
 import type { DemoProps } from "./app/DemoPage.tsx";
 
 const cls = String.raw;
@@ -15,6 +20,11 @@ export default function DemoHeader({
 }: DemoProps) {
   const { language, changeLanguage } = useTranslation();
   const path = usePathname();
+  const home = path === "/" || path === "/en";
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.cookie = `${localeCookieName}=${language}; ${localeCookieAttributes}`;
+  }, [language]);
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5 sm:pb-6">
@@ -33,7 +43,13 @@ export default function DemoHeader({
           <select
             aria-labelledby="demo-language-label"
             value={language}
-            onChange={(event) => void changeLanguage(event.target.value)}
+            onChange={(event) => {
+              const locale = event.target.value;
+              if (home && (locale === "en" || path === "/en")) {
+                document.cookie = `${localeCookieName}=${locale}; ${localeCookieAttributes}`;
+                window.location.assign(locale === "en" ? "/en" : "/");
+              } else void changeLanguage(locale);
+            }}
             className="rounded-lg border border-line bg-white px-3 py-2 min-h-10 font-medium max-w-[45vw]"
           >
             {Object.keys(localeOptions).map((locale) => (
@@ -57,8 +73,8 @@ export default function DemoHeader({
       <nav className="flex flex-wrap gap-x-5 border-b border-line pt-2">
         <Link
           className={linkCls}
-          href="/"
-          aria-current={path === "/" ? "page" : undefined}
+          href={language === "en" ? "/en" : "/"}
+          aria-current={home ? "page" : undefined}
         >
           <House size={16} />
           <Trans>首页</Trans>
@@ -79,6 +95,18 @@ export default function DemoHeader({
           <CalendarClock size={16} />
           <Trans>会议时间</Trans>
         </Link>
+        {home && localeOptions.en && (
+          <a
+            className={linkCls + " ml-auto"}
+            href={path === "/en" ? "/" : "/en"}
+            hrefLang={path === "/en" ? "zh" : "en"}
+            onClick={() => {
+              document.cookie = `${localeCookieName}=${path === "/en" ? "zh" : "en"}; ${localeCookieAttributes}`;
+            }}
+          >
+            {localeOptions[path === "/en" ? "zh" : "en"].label}
+          </a>
+        )}
       </nav>
     </>
   );

@@ -1,51 +1,88 @@
 import { Upload } from "lucide-react";
 import AdminDialog from "./AdminDialog.tsx";
-import type { publicationChanges } from "./changes.ts";
+import type { Preview } from "./changes.ts";
 import { dialogFooter, primaryButton, secondaryButton } from "./styles.ts";
 
 export default function PublishDialog({
-  changes,
+  data,
+  onCompare,
   busy,
   error,
   onClose,
   onPublish,
 }: {
-  changes: ReturnType<typeof publicationChanges>;
+  data: Preview;
+  onCompare: (version: number) => void;
   busy: boolean;
   error: string;
   onClose: () => void;
   onPublish: () => void;
 }) {
+  const { rows: changes, target, version } = data;
   return (
-    <AdminDialog title="发布全部语种的变更" busy={busy} onClose={onClose}>
+    <AdminDialog
+      title={target ? "版本历史 · 当前 v" + version : "发布全部语种的变更"}
+      busy={busy}
+      onClose={onClose}
+    >
       <div className="px-5 py-4">
-        <table className="w-full table-fixed text-right text-sm tabular-nums">
-          <thead className="text-muted">
-            <tr>
-              <th className="w-2/5 py-2 text-left font-medium">语种</th>
-              <th className="font-medium">新增</th>
-              <th className="font-medium">修改</th>
-              <th className="font-medium">移除</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {changes.map(({ code, label, added, changed, removed }) => (
-              <tr key={code}>
-                <th
-                  scope="row"
-                  className="py-3 text-left font-medium break-words"
-                >
-                  {label} <span className="text-xs text-muted">{code}</span>
-                </th>
-                <td>{added}</td>
-                <td>{changed}</td>
-                <td className={removed ? "text-red-700" : undefined}>
-                  {removed}
-                </td>
-              </tr>
+        {target && (
+          <label className="flex items-center gap-2 text-sm mb-3">
+            对比版本
+            <select
+              className="border border-line rounded-lg p-2"
+              disabled={busy}
+              value={target}
+              onChange={(e) => onCompare(Number(e.target.value))}
+            >
+              {Array.from({ length: version - 1 }, (_, i) => (
+                <option key={i} value={version - i - 1}>
+                  v{version - i - 1}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {changes.map((row) => (
+          <details key={row.code} className="border-b border-line py-3 text-sm">
+            <summary className="cursor-pointer">
+              <strong>
+                {row.label} · {row.code}
+              </strong>
+              <span className="block mt-1 text-muted tabular-nums">
+                新增 {row.added} · 修改 {row.changed} · 移除 {row.removed}
+                {!target && " · 缺译 " + row.missing}
+              </span>
+            </summary>
+            {!row.details.length && <p className="mt-2 text-muted">无差异</p>}
+            {row.details.map((item) => (
+              <div key={item.id} className="mt-3 break-words space-y-1">
+                <p className="font-medium">
+                  {item.reason} · {item.source}{" "}
+                  {item.meaning && "（" + item.meaning + "）"}
+                </p>
+                {item.before && (
+                  <p className="text-muted whitespace-pre-wrap">
+                    v{version} · {item.before}
+                  </p>
+                )}
+                <p className="whitespace-pre-wrap">
+                  {item.after
+                    ? (target ? "v" + target : "草稿") + " · " + item.after
+                    : "回退 · " + item.source}
+                </p>
+                {item.references.map((ref) => (
+                  <p
+                    className="text-xs font-mono text-muted"
+                    key={JSON.stringify(ref)}
+                  >
+                    {ref.file}:{ref.line}:{ref.column}
+                  </p>
+                ))}
+              </div>
             ))}
-          </tbody>
-        </table>
+          </details>
+        ))}
         {changes.some((change) => change.removed > 0) && (
           <p className="mt-3 text-sm text-red-700">
             移除的译文将在发布后回退到中文。
@@ -61,9 +98,21 @@ export default function PublishDialog({
         <button className={secondaryButton} disabled={busy} onClick={onClose}>
           取消
         </button>
-        <button className={primaryButton} disabled={busy} onClick={onPublish}>
+        <button
+          className={primaryButton}
+          disabled={busy || (!target && !changes.some((c) => c.total))}
+          onClick={() => {
+            if (
+              !target ||
+              window.confirm(
+                `将 v${target} 恢复为新版本 v${version + 1}？草稿和历史记录将保留。`,
+              )
+            )
+              onPublish();
+          }}
+        >
           <Upload size={16} />
-          {busy ? "发布中…" : "确认发布"}
+          {busy ? "发布中…" : target ? "恢复为 v" + (version + 1) : "确认发布"}
         </button>
       </footer>
     </AdminDialog>

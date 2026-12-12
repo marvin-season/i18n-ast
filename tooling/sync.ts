@@ -1,6 +1,6 @@
-import { mergeExtraction } from "../src/i18n/catalog.ts";
+import { mergeExtraction } from "i18n-ast/catalog";
 import { updateCatalog } from "../src/server/catalog-db.ts";
-import { scanSources } from "./extract.ts";
+import { scanSources } from "i18n-ast/extract";
 
 try {
   const { messages, diagnostics } = scanSources(process.cwd());

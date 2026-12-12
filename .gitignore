@@ -29,3 +29,4 @@ next-env.d.ts
 *.tsbuildinfo
 /data/
 /src/i18n/generated/
+/packages/sdk/*.tgz

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import bundledSeed from "../../catalog/seed.json" with { type: "json" };
@@ -7,7 +7,7 @@ import {
   type Catalog,
   type Message,
   type Reference,
-} from "../i18n/catalog.ts";
+} from "i18n-ast/catalog";
 
 const schema = `
   CREATE TABLE catalog_state (id INTEGER PRIMARY KEY CHECK (id = 1), edit_version INTEGER NOT NULL);
@@ -172,10 +172,40 @@ function storeChanges(db: DatabaseSync, previous: Catalog, next: Catalog) {
     );
 }
 
-function withDatabase<T>(operation: (db: DatabaseSync) => T) {
-  const path = resolve(
-    /* turbopackIgnore: true */ process.env.I18N_DB || "data/i18n.sqlite",
+function databasePath() {
+  return resolve(
+    /* turbopackIgnore: true */ process.env.I18N_DB ||
+      resolve(process.env.I18N_DATA_DIR || "data", "i18n.sqlite"),
   );
+}
+
+function seedCatalog() {
+  const customSeed = process.env.I18N_SEED;
+  return parseCatalog(
+    customSeed
+      ? readFileSync(/* turbopackIgnore: true */ customSeed, "utf8")
+      : JSON.stringify(bundledSeed),
+  );
+}
+
+export function inspectCatalog() {
+  const path = databasePath();
+  if (!existsSync(path)) return seedCatalog();
+  const db = new DatabaseSync(path, { readOnly: true, timeout: 5000 });
+  try {
+    return transaction(db, false, () => {
+      const version = db.prepare("PRAGMA user_version").get()?.user_version;
+      if (!version) return seedCatalog();
+      if (version !== 2) throw new Error("当前程序无法读取此词库数据库版本。");
+      return loadCatalog(db);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+function withDatabase<T>(operation: (db: DatabaseSync) => T) {
+  const path = databasePath();
   mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path, { timeout: 5000 });
   try {
@@ -184,12 +214,7 @@ function withDatabase<T>(operation: (db: DatabaseSync) => T) {
     if (schemaVersion() === 0) {
       transaction(db, true, () => {
         if (schemaVersion() !== 0) return;
-        const customSeed = process.env.I18N_SEED;
-        const seed = parseCatalog(
-          customSeed
-            ? readFileSync(/* turbopackIgnore: true */ customSeed, "utf8")
-            : JSON.stringify(bundledSeed),
-        );
+        const seed = seedCatalog();
         db.exec(schema);
         storeChanges(
           db,
@@ -206,7 +231,7 @@ function withDatabase<T>(operation: (db: DatabaseSync) => T) {
   }
 }
 
-function editVersion(db: DatabaseSync) {
+export function editVersion(db: DatabaseSync) {
   return Number(
     db.prepare("SELECT edit_version FROM catalog_state WHERE id = 1").get()
       ?.edit_version,
@@ -237,5 +262,32 @@ export function updateCatalog(
       storeChanges(db, previous, catalog);
       return { catalog, editVersion: editVersion(db) };
     }),
+  );
+}
+
+export function queryCatalog<T>(read: (db: DatabaseSync) => T) {
+  return withDatabase((db) => transaction(db, false, () => read(db)));
+}
+
+export function revisionAt(db: DatabaseSync, version: number, keys?: string) {
+  if (!version) return;
+  const translations: Catalog["revisions"][number]["translations"] = {};
+  const sql =
+    "SELECT message_id,locale,text FROM revision_translations WHERE version=?" +
+    (keys ? " AND message_id IN (SELECT value FROM json_each(?))" : "");
+  for (const row of db.prepare(sql).all(version, ...(keys ? [keys] : []))) {
+    (translations[String(row.locale)] ??= {})[String(row.message_id)] = String(
+      row.text,
+    );
+  }
+  return { version, translations };
+}
+
+export function latestRevision() {
+  return queryCatalog((db) =>
+    revisionAt(
+      db,
+      Number(db.prepare("SELECT max(version) v FROM revisions").get()?.v ?? 0),
+    ),
   );
 }

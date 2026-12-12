@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { extname, join, relative } from "node:path";
+import { extname, join, relative, resolve } from "node:path";
 import { parse } from "@babel/parser";
 import traverse from "@babel/traverse";
 import type { NodePath } from "@babel/traverse";
@@ -8,10 +8,11 @@ import {
   placeholderPattern,
   placeholders,
   validateTranslation,
-} from "../src/i18n/message.ts";
-import type { ExtractedMessage } from "../src/i18n/catalog.ts";
+} from "./message.ts";
+import { isDeepStrictEqual } from "node:util";
+import type { Catalog, ExtractedMessage } from "./catalog.ts";
 
-const translationModule = "@/i18n";
+const translationModules = ["i18n-ast", "@/i18n"];
 
 function isProjectImport(path: NodePath, name: string, importedName: string) {
   const binding = path.scope.getBinding(name)?.path;
@@ -24,13 +25,37 @@ function isProjectImport(path: NodePath, name: string, importedName: string) {
   const imported = binding.node.imported;
   return (
     (imported.type === "Identifier" ? imported.name : imported.value) ===
-      importedName && binding.parentPath.node.source.value === translationModule
+      importedName &&
+    translationModules.includes(binding.parentPath.node.source.value)
   );
 }
 
 function isTranslationCall(path: NodePath) {
   if (!path.isCallExpression()) return false;
   const callee = path.get("callee");
+  if (
+    callee.isMemberExpression() &&
+    (callee.node.computed
+      ? literal(callee.node.property) === "t"
+      : callee.get("property").isIdentifier({ name: "t" }))
+  ) {
+    const object = callee.get("object");
+    const binding = object.isIdentifier()
+      ? object.scope.getBinding(object.node.name)
+      : undefined;
+    const init =
+      binding?.constant &&
+      binding.path.isVariableDeclarator() &&
+      binding.path.get("id").isIdentifier()
+        ? binding.path.get("init")
+        : object;
+    if (!init.isCallExpression()) return false;
+    const hook = init.get("callee");
+    return (
+      hook.isIdentifier() &&
+      isProjectImport(hook, hook.node.name, "useTranslation")
+    );
+  }
   if (!callee.isIdentifier()) return false;
   const binding = path.scope.getBinding(callee.node.name);
   if (!binding?.constant || !binding.path.isVariableDeclarator()) return false;
@@ -214,7 +239,11 @@ function parseSource(code: string, file: string) {
 
 export function transformTrans(code: string, file: string) {
   // Escaped import specifiers still need to be decoded by Babel.
-  if (!code.includes(translationModule) && !code.includes("\\")) return code;
+  if (
+    !translationModules.some((name) => code.includes(name)) &&
+    !code.includes("\\")
+  )
+    return code;
   const ast = parseSource(code, file);
   const edits: { start: number; end: number; text: string }[] = [];
   let marker: string | undefined;
@@ -330,7 +359,7 @@ export function extractFile(code: string, file: string) {
   return { messages, diagnostics };
 }
 
-export function scanSources(root: string) {
+export function scanSources(root: string, directory = "src") {
   const messages = new Map<string, ExtractedMessage>();
   const diagnostics: string[] = [];
 
@@ -339,8 +368,10 @@ export function scanSources(root: string) {
       (a, b) => a.name.localeCompare(b.name, "en"),
     )) {
       const path = join(directory, entry.name);
-      if (entry.isDirectory()) visit(path);
-      else if (
+      if (entry.isDirectory()) {
+        if (!["node_modules", ".git", ".next", "dist"].includes(entry.name))
+          visit(path);
+      } else if (
         entry.isFile() &&
         /\.[jt]sx?$/.test(entry.name) &&
         !/\.(?:d\.ts|(?:test|spec)\.[jt]sx?)$/.test(entry.name)
@@ -358,6 +389,30 @@ export function scanSources(root: string) {
     }
   }
 
-  visit(join(root, "src"));
+  visit(resolve(root, directory));
   return { messages, diagnostics };
+}
+
+export function pendingChanges(
+  catalog: Catalog,
+  extracted: Map<string, ExtractedMessage>,
+) {
+  const changes: string[] = [];
+  for (const [id, message] of extracted) {
+    const previous = catalog.messages[id];
+    if (
+      !previous ||
+      !isDeepStrictEqual(previous.references, message.references)
+    ) {
+      const ref = message.references[0];
+      changes.push(
+        `${previous ? "引用变化" : "新增"} · ${message.source} · ${ref.file}:${ref.line}:${ref.column} (${previous?.references.length ?? 0} → ${message.references.length})`,
+      );
+    }
+  }
+  for (const [id, message] of Object.entries(catalog.messages)) {
+    if (message.references.length && !extracted.has(id))
+      changes.push("归档 · " + message.source);
+  }
+  return changes;
 }

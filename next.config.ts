@@ -1,7 +1,10 @@
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import type { NextConfig } from "next";
 
-const transLoader = resolve("tooling/trans-loader.cjs");
+const transLoader = createRequire(resolve("package.json")).resolve(
+  "i18n-ast/loader",
+);
 const transRule = {
   condition: { not: "foreign" },
   loaders: [transLoader],

@@ -5,6 +5,8 @@
 源码提取、词库发布与首页渲染的流程见 [设计与原理](DESIGN.md)。
 第三方 SDK 的交付范围、现有缺陷和验收条件见 [开发迭代](ITERATION.md)。
 
+使用 pnpm monorepo。根应用通过 `workspace:*` 引用 [packages/sdk](packages/sdk/README.md)。安装时自动编译 SDK，改动 SDK 后可用 `pnpm sdk:build` 单独重建。`pnpm sdk:pack` 在该目录生成 npm 安装包。
+
 ## 启动
 
 使用 Node.js 22.18+ 的 22.x 或 24.11+，以及项目声明的 pnpm 版本。
@@ -19,7 +21,7 @@ pnpm i18n-setup
 ## 在源码中声明词条
 
 ```tsx
-import { useTranslation } from "@/i18n";
+import { useTranslation } from "i18n-ast";
 
 function Greeting({ name }: { name: string }) {
   const { t } = useTranslation();
@@ -34,12 +36,12 @@ function Greeting({ name }: { name: string }) {
 }
 ```
 
-提取器识别从项目入口导入的 `useTranslation` 所解构出的 `t`。支持普通字符串和无表达式的模板字符串，第二个参数为内联对象。动态值通过具名占位符传入。原文和 `meaning` 共同确定词条，文件位置只用于查看源码引用。移动调用或增减其他词条会保留原译文。改动原文后会创建待翻译词条，最后一处引用移除的旧词条会归档。
+提取器识别从 `i18n-ast` 或 `@/i18n` 导入的 `useTranslation` 所解构出的 `t`，也支持 `const tr = useTranslation()` 后调用 `tr.t()`。支持普通字符串和无表达式的模板字符串，第二个参数为内联对象。动态值通过具名占位符传入。原文和 `meaning` 共同确定词条，文件位置只用于查看源码引用。移动调用或增减其他词条会保留原译文。改动原文后会创建待翻译词条，最后一处引用移除的旧词条会归档。
 
 ### 在一条文案里使用 JSX
 
 ```tsx
-import { Trans } from "@/i18n";
+import { Trans } from "i18n-ast";
 
 function Greeting({ name }: { name: string }) {
   return (
@@ -88,6 +90,28 @@ function Greeting({ name }: { name: string }) {
 省略 `formatLocale` 时日期和金额按语言代码格式化。后台新增语种会写入同一文件，部署时需保证所在目录可写且持久化，可用 `I18N_LOCALES` 指定路径。移除配置只隐藏语种，重新加入相同代码能继续使用已有译文。切换语言会写入 `i18nextLng` Cookie，无效偏好和缺译词条均回退到中文。
 
 语种配置刷新即生效，译文须在管理页保存并发布。固定版本构建仍从文件读取语种列表，新语种的译文需要在发布后重新构建。
+
+## 迭代功能
+
+- `pnpm i18n:check` 只读报告新增、引用变化、归档和提取错误，存在差异时以非零状态退出。运行 `pnpm i18n:sync` 后再次检查。
+- 管理页按语种、筛选和页码请求数据。待译词条可选用相似原文的草稿，确认保存时校验占位符。遇到并发修改可保留输入重试，原目标已删除时可复制本地草稿。
+- 发布预览可展开各语种的差异与缺译，覆盖率仅统计有引用的活跃词条。版本历史可将历史快照追加为新版本，保留当前草稿。下一次发布仍以草稿为准。
+- 英文首页使用 `/en`，中文默认地址为 `/`，其他语种沿用 Cookie。部署可用 `I18N_ORIGIN` 指定规范站点地址。
+- 数量参数须为数字并命名为 `count`。原文 `共 {{count}} 件商品` 的俄语译文可按下列格式填写。每个分支须保留占位符和编号标签，未提供的类别使用 other。
+
+```text
+@plural
+one {{count}} товар
+few {{count}} товара
+many {{count}} товаров
+other {{count}} товара
+```
+
+## 持久化与验收
+
+将 `I18N_DATA_DIR` 指向同一个可写的持久化目录，存放 i18n.sqlite 和 locales.json。首次缺少配置时从 catalog/locales.json 初始化。已有部署迁移前须备份并迁入两份数据，显式的 `I18N_DB`、`I18N_LOCALES` 分别优先。多进程需共用支持 SQLite 文件锁和原子重命名的存储。构建后用 `pnpm test:deployment` 在独立临时目录验证首屏、发布、重启、双进程和恢复，使用默认种子且不固定发布版本。
+
+`pnpm i18n:benchmark` 使用 2,000 条词条、单目标语种、每页 20 条，预热后取 15 次本机查询中位数。1 版时全量数据约 615 KB，分页约 7.5 KB、3.29 ms。发布历史从 1 版增至 100 版，最新快照读取从 1.42 ms 到 1.33 ms，分页为 3.29 ms。体积为未压缩 JSON，耗时不含网络和渲染。
 
 ## 检查与构建
 

@@ -19,7 +19,29 @@ export function placeholders(text: string) {
   return names;
 }
 
+export function pluralForms(text: string) {
+  if (!/^@plural(?:\r?\n|$)/.test(text)) return;
+  const forms = new Map<string, string>();
+  for (const line of text.trimEnd().split(/\r?\n/).slice(1)) {
+    const match = /^(zero|one|two|few|many|other)\s+(.+)$/.exec(line);
+    if (!match || forms.has(match[1]) || !match[2].trim())
+      throw new Error("复数分支格式错误或重复。");
+    forms.set(match[1], match[2]);
+  }
+  if (!forms.has("other")) throw new Error("复数译文须包含 other 分支。");
+  return forms;
+}
+
 export function validateTranslation(source: string, translation: string) {
+  const forms = pluralForms(translation);
+  if (!forms) return validateSentence(source, translation);
+  if (!placeholders(source).has("count"))
+    throw new Error("复数原文须包含 {{count}}。");
+  for (const text of forms.values()) validateSentence(source, text);
+  return parseRichMessage(source).parts;
+}
+
+function validateSentence(source: string, translation: string) {
   const expected = placeholders(source);
   const parsedSource = parseRichMessage(source);
   if (!translation || translation === source) return parsedSource.parts;

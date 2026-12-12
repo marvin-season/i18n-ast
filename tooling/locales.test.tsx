@@ -10,7 +10,7 @@ import MeetingPage from "../src/app/examples/meeting/page.tsx";
 import AdminPage from "../src/app/admin/page.tsx";
 import RootLayout from "../src/app/layout.tsx";
 import type { CatalogAction, CatalogView } from "../src/i18n/catalog-view.ts";
-import { messageId } from "../src/i18n/message.ts";
+import { messageId } from "i18n-ast/core";
 import { readCatalog } from "../src/server/catalog-db.ts";
 
 let language = "ko";
@@ -43,7 +43,9 @@ afterEach(() => {
 });
 
 async function send(command: CatalogAction, status = 200) {
-  const { editVersion } = await GET().json();
+  const { editVersion } = await GET(
+    new Request("http://localhost/api/catalog"),
+  ).json();
   const response = await POST(
     new Request("http://localhost/api/catalog", {
       method: "POST",
@@ -147,4 +149,89 @@ it("clears one seeded translation without changing other languages", async () =>
     readCatalog().catalog.revisions.at(-1)?.translations.ja[id],
   ).toBeUndefined();
   expect(readCatalog().catalog.messages[id].translations).toEqual(others);
+});
+
+it("guards stale writes, merges retries, and rejects removed targets", async () => {
+  const source = "国际化演示",
+    id = messageId(source);
+  const save = (locale: string, text: string): CatalogAction => ({
+    action: "save",
+    id,
+    draft: { source, meaning: "", locale, text },
+  });
+  const old = readCatalog().editVersion;
+  await send(save("en", "Demo"));
+  for (const command of [
+    save("en", "Other"),
+    save("ja", "デモ"),
+    { ...save("ja", "別"), id: messageId("张三") },
+  ]) {
+    const stale = await POST(
+      new Request("http://localhost/api/catalog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ command, editVersion: old }),
+      }),
+    );
+    expect(stale.status).toBe(409);
+  }
+  await send(save("ja", "デモ"));
+  expect(readCatalog().catalog.messages[id].translations).toMatchObject({
+    en: "Demo",
+    ja: "デモ",
+  });
+  writeFileSync(path, JSON.stringify({ zh: initial.zh, en: initial.en }));
+  await send(save("ja", "Overwrite"), 410);
+  await send(
+    {
+      ...save("en", "Missing"),
+      action: "save",
+      id: messageId("removed"),
+      draft: { source, meaning: "", locale: "en", text: "Missing" },
+    },
+    410,
+  );
+  expect(readCatalog().catalog.messages[id].translations.en).toBe("Demo");
+});
+
+it("paginates and finds candidates, compares versions and retains drafts", async () => {
+  const get = (query: string) =>
+    GET(new Request("http://localhost/api/catalog?" + query)).json();
+  const page = await get("page=2&size=10");
+  expect(page.paging.total).toBeGreaterThan(20);
+  expect(Object.keys(page.messages)).toHaveLength(10);
+  const source = "国际化演示！",
+    id = messageId(source);
+  const base = readCatalog().catalog.revisions;
+  const save = (text: string) =>
+    send({
+      action: "save",
+      id,
+      draft: { source, meaning: "", locale: "en", text },
+    });
+  await send({
+    action: "save",
+    draft: { source, meaning: "", locale: "en", text: "" },
+  });
+  const rows = await get("locale=en&candidates=" + encodeURIComponent(id));
+  expect(rows[0].source).toBe("国际化演示");
+  await save(rows[0].text);
+  const filtered = await get(
+    "q=" + encodeURIComponent(source) + "&filter=pending&locale=en",
+  );
+  expect(filtered.paging.total).toBe(1);
+  await send({ action: "publish" });
+  await save("local draft");
+  const compare = await get("preview&target=" + base.length);
+  expect(
+    compare.rows.find((r: { code: string }) => r.code === "en").details,
+  ).toContainEqual(expect.objectContaining({ id, reason: "移除" }));
+  await send({ action: "release", version: base.length });
+  const result = readCatalog().catalog;
+  expect(result.revisions.slice(0, base.length)).toEqual(base);
+  expect(result.revisions.at(-1)?.translations).toEqual(
+    base.at(-1)?.translations,
+  );
+  expect(result.revisions).toHaveLength(base.length + 2);
+  expect(result.messages[id].translations.en).toBe("local draft");
 });

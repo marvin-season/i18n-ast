@@ -2,12 +2,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
-import {
-  parseCatalog,
-  publishCatalog,
-  saveMessage,
-} from "../src/i18n/catalog.ts";
-import { messageId } from "../src/i18n/message.ts";
+import { parseCatalog, publishCatalog, saveMessage } from "i18n-ast/catalog";
+import { messageId } from "i18n-ast/core";
 import {
   CatalogConflict,
   readCatalog,

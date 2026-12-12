@@ -1,0 +1,44 @@
+{
+  "name": "i18n-ast",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist",
+    "loader.cjs",
+    "bin.js"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./core": "./dist/message.js",
+    "./catalog": "./dist/catalog.js",
+    "./extract": "./dist/extract.js",
+    "./resources": "./dist/resources.js",
+    "./loader": "./loader.cjs"
+  },
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "i18n-ast": "bin.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "tsc -p tsconfig.json"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "typescript": "^6.0.3",
+    "@types/node": "^26.6.12"
+  },
+  "dependencies": {
+    "@babel/parser": "^8.1.6",
+    "@babel/traverse": "^8.1.6",
+    "i18next": "^27.2.11",
+    "react-i18next": "^18.0.3",
+    "zod": "^4.6.7"
+  }
+}

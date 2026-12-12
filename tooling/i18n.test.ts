@@ -10,16 +10,16 @@ import {
   saveMessage,
   serializeCatalog,
   type Catalog,
-} from "../src/i18n/catalog.ts";
-import { messageId, validateTranslation } from "../src/i18n/message.ts";
-import { extractFile, scanSources, transformTrans } from "./extract.ts";
+} from "i18n-ast/catalog";
+import { messageId, validateTranslation } from "i18n-ast/core";
+import { extractFile, scanSources, transformTrans } from "i18n-ast/extract";
 
 const emptyCatalog: Catalog = { schemaVersion: 2, messages: {}, revisions: [] };
 
 describe("translation extraction", () => {
   it("tracks the imported hook binding and reports dynamic calls", () => {
     const source = [
-      'import { useTranslation as useProjectTranslation } from "@/i18n";',
+      'import { useTranslation as useProjectTranslation } from "i18n-ast";',
       "function App() {",
       "  const { t: translate } = useProjectTranslation();",
       "  translate(`张三`);",
@@ -83,7 +83,7 @@ describe("translation extraction", () => {
 
   it("extracts variables from Trans JSX using imported bindings", () => {
     const source = [
-      'import { Trans as Text } from "@/i18n";',
+      'import { Trans as Text } from "i18n-ast";',
       'const greeting = <Text meaning=" greeting ">',
       "  你好，<strong>{name}</strong>！请查看",
       '  <a href="/help">使用指南</a>。',
@@ -118,7 +118,7 @@ describe("translation extraction", () => {
       writeFileSync(
         join(root, file),
         [
-          'import { Trans } from "@/i18n";',
+          'import { Trans } from "i18n-ast";',
           "const first = <Trans>词库管理</Trans>;",
           "const second = <Trans>词库管理</Trans>;",
         ].join("\n"),

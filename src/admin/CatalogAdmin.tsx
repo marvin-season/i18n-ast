@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  History,
   ArrowLeft,
   RefreshCw,
   Plus,
@@ -11,12 +12,12 @@ import {
   X,
 } from "lucide-react";
 import PublishDialog from "./PublishDialog.tsx";
-import { publicationChanges } from "./changes.ts";
+import { publicationChanges, type Preview } from "./changes.ts";
 import { defaultLocale } from "../i18n/config.ts";
 import LocaleForm from "./LocaleForm.tsx";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { Message } from "../i18n/catalog.ts";
+import type { Message } from "i18n-ast/catalog";
 import type { CatalogAction, CatalogView } from "../i18n/catalog-view.ts";
 import MessageEditor, { type EditorSelection } from "./MessageEditor.tsx";
 import {
@@ -59,15 +60,37 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [editor, setEditor] = useState<EditorSelection>();
+  const [editor, setEditor] = useState<
+    EditorSelection & { locale: string; label: string }
+  >();
+  const [removed, setRemoved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const tableRef = useRef<HTMLTableElement>(null);
 
-  const [publishing, setPublishing] = useState(false);
-  const changes = publicationChanges(catalog);
-  const count = changes.reduce((sum, change) => sum + change.total, 0);
+  const [publishing, setPublishing] = useState<Preview>();
+  async function showPreview(target?: number) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(
+        "/api/catalog?preview=1" + (target ? "&target=" + target : ""),
+        { cache: "no-store" },
+      );
+      if (!response.ok) throw new Error();
+      setPublishing(await response.json());
+    } catch {
+      setError("读取发布差异失败，请重试。");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const changes = catalog.paging ? [] : publicationChanges(catalog);
+  const count =
+    catalog.paging?.pending ??
+    changes.reduce((sum, change) => sum + change.total, 0);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(""), 3500);
@@ -82,37 +105,58 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
   const label = catalog.locales[locale]?.label;
   const messages = Object.entries(catalog.messages);
   const revision = catalog.revision;
-  const active = messages.filter(([, message]) => !message.archived);
-  const filled = active.filter(
-    ([, message]) => message.translations[locale],
-  ).length;
-  const needle = query.trim().toLowerCase();
-  const hasFilters = Boolean(needle) || filter !== "all";
-  const rows = messages.filter(([id, message]) => {
-    if (
-      filter === "pending" &&
-      translationStatus(message, locale, revision?.translations[locale]?.[id])
-        .state !== "pending"
-    )
-      return false;
-    if (filter === "archived" ? !message.archived : message.archived)
-      return false;
-    if (filter === "missing" && message.translations[locale]) return false;
-    if (filter === "translated" && !message.translations[locale]) return false;
-    return [
-      message.source,
-      message.translations[locale] ?? "",
-      message.meaning,
-      ...message.references.map(({ file }) => file),
-    ].some((value) => value.toLowerCase().includes(needle));
-  });
-  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
-  const currentPage = Math.min(page, pageCount);
+  const paging = catalog.paging;
+  const active = messages.filter(([, m]) => !m.archived);
+  const filled =
+    paging?.filled ?? active.filter(([, m]) => m.translations[locale]).length;
+  const hasFilters = Boolean(query.trim()) || filter !== "all";
+  const total = paging?.total ?? active.length;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = paging?.page ?? page;
   const startIndex = (currentPage - 1) * pageSize;
-  const endIndex = Math.min(startIndex + pageSize, rows.length);
-  const pageRows = rows.slice(startIndex, endIndex);
-
-  if (page !== currentPage) setPage(currentPage);
+  const pageRows = paging
+    ? paging.ids.map((id) => [id, catalog.messages[id]] as const)
+    : active.slice(startIndex, startIndex + pageSize);
+  const endIndex = startIndex + pageRows.length;
+  const url =
+    "/api/catalog?" +
+    new URLSearchParams({
+      q: query,
+      locale: locale ?? "",
+      filter,
+      page: String(page),
+      size: String(pageSize),
+    });
+  const [loaded, setLoaded] = useState(url);
+  const loading = url !== loaded;
+  useEffect(() => {
+    if (!loading) return;
+    const controller = new AbortController();
+    const timer = setTimeout(
+      async () => {
+        try {
+          const res = await fetch(url, {
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          if (!res.ok) throw new Error();
+          const data: CatalogView = await res.json();
+          if (!controller.signal.aborted) {
+            setCatalog(data);
+            setLoaded(url);
+            setError("");
+          }
+        } catch {
+          if (!controller.signal.aborted) setError("加载失败，请刷新词库。");
+        }
+      },
+      query ? 180 : 0,
+    );
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [loading, url, query]);
 
   function goToPage(nextPage: number, focusTable = true) {
     setPage(nextPage);
@@ -127,36 +171,37 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
     setError("");
     try {
       const response = await fetch(
-        "/api/catalog",
+        url,
         command
           ? {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                editVersion: catalog.editVersion,
+                editVersion: publishing?.editVersion ?? catalog.editVersion,
                 command,
               }),
             }
           : { cache: "no-store" },
       );
-      if (response.status === 409) {
-        const latest = await fetch("/api/catalog", { cache: "no-store" });
+      if (response.status === 409 || (editor && response.status === 410)) {
+        const latest = await fetch(
+          editor?.id ? url + "&editing=" + encodeURIComponent(editor.id) : url,
+          { cache: "no-store" },
+        );
         if (!latest.ok) throw new Error("读取最新词库失败，请重试。");
         const next: CatalogView = await latest.json();
+        setCatalog(next);
         if (editor) {
           if (
-            !Object.hasOwn(next.locales, locale) ||
+            !Object.hasOwn(next.locales, editor.locale) ||
             (editor.id && !next.messages[editor.id])
-          )
-            throw new Error("该词条或语种已移除，请保留输入后关闭并刷新词库。");
-          setSelected(locale);
+          ) {
+            setRemoved(true);
+            throw new Error("该词条或语种已移除，请复制本地草稿后关闭。");
+          }
+          setSelected(editor.locale);
         }
-        setCatalog(next);
-        if (publishing && !publicationChanges(next).length) {
-          setPublishing(false);
-          setNotice("词库已更新，没有待发布的变更。");
-          return;
-        }
+        setPublishing(undefined);
         throw new Error("词库已有更新，已读取最新内容。请核对后重试。");
       }
       if (!response.ok) {
@@ -165,7 +210,8 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
       }
       const next: CatalogView = await response.json();
       setCatalog(next);
-      setPublishing(false);
+      setLoaded(url);
+      setPublishing(undefined);
       if (command?.action === "addLocale") {
         setSelected(Intl.getCanonicalLocales(command.draft.code)[0]);
         setAddingLocale(false);
@@ -191,7 +237,8 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
   function edit(selection: EditorSelection) {
     setError("");
     setNotice("");
-    setEditor(selection);
+    setRemoved(false);
+    setEditor({ ...selection, locale, label });
   }
 
   return (
@@ -241,14 +288,19 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
           </button>
           <button
             type="button"
+            className={secondaryButton}
+            disabled={busy || !revision || revision.version < 2}
+            onClick={() => void showPreview((revision?.version ?? 1) - 1)}
+          >
+            <History size={16} />
+            版本历史
+          </button>
+          <button
+            type="button"
             className={primaryButton}
-            disabled={busy || !count}
-            title={count ? "查看全部语种的变更" : "没有待发布的变更"}
-            onClick={() => {
-              setError("");
-              setNotice("");
-              setPublishing(true);
-            }}
+            disabled={busy}
+            title="查看全部语种的变更和缺译"
+            onClick={() => void showPreview()}
           >
             <Upload size={16} />
             发布词库{count > 0 && " · " + count}
@@ -257,14 +309,22 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
       </header>
       {publishing && (
         <PublishDialog
-          changes={changes}
+          data={publishing}
+          onCompare={showPreview}
           busy={busy}
           error={error}
           onClose={() => {
-            setPublishing(false);
+            setPublishing(undefined);
             setError("");
           }}
-          onPublish={() => void update({ action: "publish" })}
+          onPublish={() =>
+            void update(
+              publishing.target
+                ? { action: "release", version: publishing.target }
+                : { action: "publish" },
+              "已恢复为 v" + (publishing.version + 1),
+            )
+          }
         />
       )}
       {addingLocale && (
@@ -342,7 +402,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
           </button>
           {locale && (
             <span className="shrink-0 text-xs text-muted tabular-nums hidden lg:inline">
-              已填写 {filled}/{active.length}
+              已填写 {filled}/{paging?.active ?? active.length}
             </span>
           )}
         </div>
@@ -353,6 +413,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
           />
           <input
             type="search"
+            disabled={busy}
             aria-label="搜索原文、译文、语义或文件"
             placeholder="搜索原文、译文、语义或文件"
             className={
@@ -390,6 +451,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
         </div>
         <select
           aria-label="翻译状态"
+          disabled={busy}
           className={field}
           value={filter}
           onChange={(event) => {
@@ -515,7 +577,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                         className="font-medium text-accent rounded-md px-2 py-1 hover:bg-accent-soft max-sm:min-h-9 max-sm:px-3 inline-grid place-items-center size-10"
                         aria-label={"编辑 · " + message.source}
                         title="编辑词条"
-                        disabled={busy || !locale || addingLocale}
+                        disabled={loading || busy || !locale || addingLocale}
                         onClick={() => edit({ id, message })}
                       >
                         <Pencil size={16} />
@@ -524,7 +586,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                   </tr>
                 );
               })}
-              {!rows.length && (
+              {!total && (
                 <tr className="max-sm:block" role="row">
                   <td
                     colSpan={4}
@@ -558,8 +620,8 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
               className="text-muted tabular-nums max-sm:w-full"
               aria-live="polite"
             >
-              {rows.length
-                ? `第 ${startIndex + 1}–${endIndex} 条，共 ${rows.length} 条`
+              {total
+                ? `第 ${startIndex + 1}–${endIndex} 条，共 ${total} 条`
                 : "共 0 条"}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:w-full max-sm:justify-between">
@@ -587,7 +649,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                     type="button"
                     className={secondaryButton}
                     aria-controls="catalog-table"
-                    disabled={currentPage === 1}
+                    disabled={busy || loading || currentPage === 1}
                     onClick={() => goToPage(currentPage - 1)}
                   >
                     上一页
@@ -601,7 +663,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                     type="button"
                     className={secondaryButton}
                     aria-controls="catalog-table"
-                    disabled={currentPage === pageCount}
+                    disabled={busy || loading || currentPage === pageCount}
                     onClick={() => goToPage(currentPage + 1)}
                   >
                     下一页
@@ -617,13 +679,14 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
             error={error}
             published={
               editor.id
-                ? revision?.translations[locale]?.[editor.id]
+                ? revision?.translations[editor.locale]?.[editor.id]
                 : undefined
             }
             latest={editor.id ? catalog.messages[editor.id] : undefined}
             selection={editor}
-            locale={locale}
-            label={label}
+            locale={editor.locale}
+            label={editor.label}
+            removed={removed}
             busy={busy}
             onClose={() => {
               setEditor(undefined);
@@ -637,8 +700,8 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                   draft: {
                     source: draft.source,
                     meaning: draft.meaning,
-                    locale,
-                    text: draft.translations[locale] ?? "",
+                    locale: editor.locale,
+                    text: draft.translations[editor.locale] ?? "",
                   },
                 },
                 "已保存草稿 · " + label,

@@ -1,13 +1,13 @@
 import { cookies } from "next/headers";
 import type { ComponentType } from "react";
 import type { LocaleOptions } from "../i18n/config.ts";
-import TranslationProvider from "../i18n/TranslationProvider.tsx";
+import { TranslationProvider } from "i18n-ast";
 import { getPageLocales } from "./page-locales.ts";
 import { defaultLocale } from "../i18n/config.ts";
 import catalog from "../i18n/generated/messages.json";
 import { localeCookieName, parseLocale } from "../i18n/locale-preference.ts";
-import type { TranslationTable } from "../i18n/message.ts";
-import { readCatalog } from "../server/catalog-db.ts";
+import type { TranslationTable } from "i18n-ast/core";
+import { latestRevision } from "../server/catalog-db.ts";
 
 export type DemoProps = { revision: number; localeOptions: LocaleOptions };
 
@@ -18,9 +18,7 @@ export default async function renderDemoPage(App: ComponentType<DemoProps>) {
       (await cookies()).get(localeCookieName)?.value,
       localeOptions,
     ) ?? defaultLocale;
-  const published = catalog.pinned
-    ? undefined
-    : readCatalog().catalog.revisions.at(-1);
+  const published = catalog.pinned ? undefined : latestRevision();
   const revision = catalog.pinned
     ? catalog.revision
     : (published?.version ?? 0);

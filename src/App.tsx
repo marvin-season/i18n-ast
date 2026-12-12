@@ -4,7 +4,7 @@ import DemoHeader from "./DemoHeader.tsx";
 import Link from "next/link";
 
 import { useState } from "react";
-import { Trans, useTranslation } from "@/i18n";
+import { Trans, useTranslation } from "i18n-ast";
 import type { LocaleOptions } from "@/i18n/config.ts";
 
 const sampleOrders = [

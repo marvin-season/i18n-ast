@@ -1,11 +1,18 @@
 {
-  "name": "i18n-ast",
+  "name": "i18n-ast-demo",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "pnpm i18n:export && next dev --hostname 127.0.0.1",
-    "build": "pnpm i18n:export && next build",
+    "sdk:pack": "pnpm --filter i18n-ast exec npm pack",
+    "sdk:build": "pnpm --filter i18n-ast build",
+    "postinstall": "pnpm sdk:build",
+    "pretest": "pnpm sdk:build",
+    "i18n:benchmark": "node tooling/benchmark.ts",
+    "test:deployment": "node tooling/deployment.ts",
+    "i18n:check": "node tooling/check.ts",
+    "dev": "pnpm sdk:build && pnpm i18n:export && next dev --hostname 127.0.0.1",
+    "build": "pnpm sdk:build && pnpm i18n:export && next build",
     "lint": "eslint .",
     "i18n-setup": "pnpm i18n:sync && pnpm dev",
     "test": "vitest run",
@@ -16,17 +23,14 @@
     "i18n:export": "node tooling/export.ts"
   },
   "dependencies": {
-    "i18next": "^27.2.11",
+    "i18n-ast": "workspace:*",
     "lucide-react": "^1.90.0",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^18.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@babel/parser": "^8.1.6",
-    "@babel/traverse": "^8.1.6",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",

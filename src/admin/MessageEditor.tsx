@@ -1,6 +1,8 @@
-import { Archive, ArchiveRestore, Trash2, Save } from "lucide-react";
+import type { Candidate } from "../i18n/catalog-view.ts";
+import { useRef, useState, useEffect } from "react";
+import { Copy, Archive, ArchiveRestore, Trash2, Save } from "lucide-react";
 import AdminDialog, { dirty } from "./AdminDialog.tsx";
-import type { Message } from "../i18n/catalog.ts";
+import type { Message } from "i18n-ast/catalog";
 import {
   dialogFooter,
   field,
@@ -21,11 +23,13 @@ export default function MessageEditor({
   error,
   published,
   latest,
+  removed,
 }: {
   selection: EditorSelection;
   error?: string;
   published?: string;
   latest?: Message;
+  removed?: boolean;
   locale: string;
   label: string;
   busy: boolean;
@@ -33,11 +37,26 @@ export default function MessageEditor({
   onManage: (id: string, action: "archive" | "restore" | "delete") => void;
   onClose: () => void;
 }) {
+  const [copyStatus, setCopyStatus] = useState("");
   const draft = selection.message;
   const current = latest ?? draft;
   const hasReferences = current.references.length > 0;
   const conflict = current.translations[locale] !== draft.translations[locale];
   const id = selection.id;
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const [suggestions, setSuggestions] = useState<Candidate[]>([]);
+  useEffect(() => {
+    if (!id || removed || draft.translations[locale]) return;
+    const controller = new AbortController();
+    fetch("/api/catalog?" + new URLSearchParams({ candidates: id, locale }), {
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then((response) => (response.ok ? response.json() : []))
+      .then(setSuggestions)
+      .catch(() => {});
+    return () => controller.abort();
+  }, [id, locale, removed, draft]);
 
   return (
     <AdminDialog
@@ -48,6 +67,7 @@ export default function MessageEditor({
       <form
         onSubmit={(event) => {
           event.preventDefault();
+          if (removed) return;
           const form = event.currentTarget;
           const data = new FormData(form);
           if (
@@ -105,10 +125,56 @@ export default function MessageEditor({
               rows={3}
               lang={locale}
               name="text"
+              ref={textRef}
               defaultValue={draft.translations[locale] ?? ""}
               data-focus={!!id || undefined}
             />
           </label>
+          {draft.source.includes("{{count}}") && (
+            <details className="text-sm text-muted">
+              <summary className="cursor-pointer">
+                复数格式 ·{" "}
+                {new Intl.PluralRules(locale)
+                  .resolvedOptions()
+                  .pluralCategories.join(" / ")}
+              </summary>
+              <pre className="mt-2 whitespace-pre-wrap">
+                {"@plural\\none {{count}} item\\nother {{count}} items".replaceAll(
+                  "\\n",
+                  "\n",
+                )}
+              </pre>
+            </details>
+          )}
+          {!removed && suggestions.length > 0 && (
+            <details className="text-sm" open>
+              <summary className="cursor-pointer">
+                相似词条 · {suggestions.length}
+              </summary>
+              {suggestions.map((item) => (
+                <div key={item.id} className="mt-2 break-words">
+                  <p className="text-muted">
+                    {item.archived ? "已归档" : "活跃"} · {item.source}{" "}
+                    {item.meaning && "（" + item.meaning + "）"}
+                  </p>
+                  <p lang={locale}>{item.text}</p>
+                  <button
+                    type="button"
+                    className="text-accent py-1"
+                    onClick={() => {
+                      const input = textRef.current!;
+                      if (input.value && !window.confirm("替换当前输入？"))
+                        return;
+                      input.value = item.text;
+                      input.focus();
+                    }}
+                  >
+                    使用此译文
+                  </button>
+                </div>
+              ))}
+            </details>
+          )}
           {conflict && (
             <div className="break-words text-sm text-amber-800">
               <p className="text-xs">最新草稿</p>
@@ -144,7 +210,32 @@ export default function MessageEditor({
               {error}
             </p>
           )}
-          {id && !hasReferences && (
+          {removed && (
+            <button
+              type="button"
+              className={secondaryButton}
+              onClick={async (event) => {
+                const data = new FormData(event.currentTarget.form!);
+                try {
+                  await navigator.clipboard.writeText(
+                    [
+                      data.get("source"),
+                      data.get("meaning"),
+                      label + " · " + locale,
+                      data.get("text"),
+                    ].join("\n"),
+                  );
+                  setCopyStatus("已复制");
+                } catch {
+                  setCopyStatus("复制失败，请手动复制");
+                }
+              }}
+            >
+              <Copy size={16} />
+              {copyStatus || "复制本地草稿"}
+            </button>
+          )}
+          {id && !hasReferences && !removed && (
             <div className="mr-auto flex items-center gap-2">
               <button
                 type="button"
@@ -185,7 +276,11 @@ export default function MessageEditor({
               </button>
             </div>
           )}
-          <button type="submit" className={primaryButton} disabled={busy}>
+          <button
+            type="submit"
+            className={primaryButton}
+            disabled={busy || removed}
+          >
             <Save size={16} />
             {busy ? "处理中…" : "保存词条"}
           </button>

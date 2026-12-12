@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Headphones, Notebook, Minus, Plus } from "lucide-react";
-import { Trans, useTranslation } from "@/i18n";
+import { Trans, useTranslation } from "i18n-ast";
 import DemoHeader from "../../../DemoHeader.tsx";
 import type { DemoProps } from "../../DemoPage.tsx";
 

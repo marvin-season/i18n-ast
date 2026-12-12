@@ -1,5 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  linkSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import {
@@ -9,10 +17,25 @@ import {
 } from "../i18n/config.ts";
 
 function configPath() {
-  return resolve(
-    /* turbopackIgnore: true */ process.env.I18N_LOCALES ||
-      "catalog/locales.json",
-  );
+  const explicit = process.env.I18N_LOCALES;
+  const directory = process.env.I18N_DATA_DIR;
+  const seed = resolve("catalog/locales.json");
+  if (explicit || !directory)
+    return resolve(/* turbopackIgnore: true */ explicit || seed);
+  const file = resolve(/* turbopackIgnore: true */ directory, "locales.json");
+  if (!existsSync(file)) {
+    mkdirSync(directory, { recursive: true });
+    const tmp = file + "." + randomUUID() + ".tmp";
+    try {
+      writeFileSync(tmp, readFileSync(seed), { flag: "wx" });
+      linkSync(tmp, file);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    } finally {
+      rmSync(tmp, { force: true });
+    }
+  }
+  return file;
 }
 
 function canonicalLocale(value: string) {

@@ -71,9 +71,14 @@ export function Trans({
   }
 
   const source = serialize(children);
+  const count = values.get("count");
+  const quantity = isValidElement<{ children?: ReactNode }>(count)
+    ? count.props.children
+    : count;
   const translation = t(messageId(source, meaning), {
     defaultValue: source,
     nest: false,
+    count: typeof quantity === "number" ? quantity : undefined,
     skipInterpolation: true,
   });
   if (!translation || translation === source) return <>{children}</>;

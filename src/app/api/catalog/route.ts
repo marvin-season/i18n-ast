@@ -1,3 +1,5 @@
+import { catalogPage, candidates } from "../../../server/catalog-query.ts";
+import { preview } from "../../../admin/changes.ts";
 import { addLocale, readLocales } from "../../../server/locales.ts";
 import { defaultLocale } from "../../../i18n/config.ts";
 import { z } from "zod";
@@ -6,7 +8,7 @@ import {
   publishCatalog,
   saveMessage,
   type Catalog,
-} from "../../../i18n/catalog.ts";
+} from "i18n-ast/catalog";
 import type { CatalogView } from "../../../i18n/catalog-view.ts";
 import {
   CatalogConflict,
@@ -40,6 +42,10 @@ const commandSchema = z.object({
       }),
     }),
     z.object({ action: z.enum(["archive", "restore", "delete"]), id }),
+    z.object({
+      action: z.literal("release"),
+      version: z.number().int().positive(),
+    }),
     z.object({ action: z.literal("publish") }),
   ]),
 });
@@ -63,10 +69,34 @@ function reply(data: unknown, status = 200) {
   });
 }
 
+class RemovedTarget extends Error {}
 class InvalidCatalogChange extends Error {}
 
-export function GET() {
-  return reply(view(readCatalog()));
+export function GET(request: Request) {
+  const params = new URL(request.url).searchParams;
+  if (params.has("preview")) {
+    const data = readCatalog();
+    const current = view(data);
+    const version = current.revision?.version ?? 0;
+    const target = params.has("target")
+      ? data.catalog.revisions.find(
+          (r) => r.version === Number(params.get("target")),
+        )
+      : undefined;
+    if (params.has("target") && !target)
+      return reply({ error: "历史版本不存在。" }, 404);
+    return reply({
+      version,
+      editVersion: data.editVersion,
+      rows: preview(current, target),
+      target: target?.version,
+    });
+  }
+  if (params.has("candidates"))
+    return reply(
+      candidates(params.get("candidates")!, params.get("locale") ?? ""),
+    );
+  return reply(catalogPage(params));
 }
 
 export async function POST(request: Request) {
@@ -84,6 +114,20 @@ export async function POST(request: Request) {
 
   function change(catalog: Catalog) {
     try {
+      if (command.action === "release") {
+        const target = catalog.revisions.find(
+          (r) => r.version === command.version,
+        );
+        if (!target || command.version === catalog.revisions.length)
+          throw new Error("请选择历史版本。");
+        return {
+          ...catalog,
+          revisions: [
+            ...catalog.revisions,
+            { ...target, version: catalog.revisions.length + 1 },
+          ],
+        };
+      }
       if (command.action === "publish") return publishCatalog(catalog);
       if (command.action === "addLocale") {
         addLocale(command.draft);
@@ -91,6 +135,12 @@ export async function POST(request: Request) {
       }
       if (command.action === "save") {
         const { source, meaning, locale, text } = command.draft;
+        if (
+          command.id &&
+          (!catalog.messages[command.id] ||
+            !Object.hasOwn(readLocales(), locale))
+        )
+          throw new RemovedTarget("词条或语种已移除。");
         if (locale === defaultLocale || !Object.hasOwn(readLocales(), locale))
           throw new Error("请选择已配置的目标语种。");
         const previous = command.id ? catalog.messages[command.id] : undefined;
@@ -104,14 +154,18 @@ export async function POST(request: Request) {
       }
       return manageMessage(catalog, command.id, command.action);
     } catch (error) {
+      if (error instanceof RemovedTarget) throw error;
       if (!(error instanceof Error)) throw error;
       throw new InvalidCatalogChange(error.message);
     }
   }
 
   try {
-    return reply(view(updateCatalog(change, editVersion)));
+    updateCatalog(change, editVersion);
+    return reply(catalogPage(new URL(request.url).searchParams));
   } catch (error) {
+    if (error instanceof RemovedTarget)
+      return reply({ error: "词条或语种已移除。" }, 410);
     if (error instanceof CatalogConflict)
       return reply({ error: error.message }, 409);
     if (error instanceof InvalidCatalogChange)

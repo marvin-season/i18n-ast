@@ -1,7 +1,10 @@
 import App from "../App.tsx";
 import renderDemoPage from "./DemoPage.tsx";
 
-export const metadata = { title: "国际化演示" };
+import { homeMetadata } from "./home-metadata.ts";
+export function generateMetadata() {
+  return homeMetadata(false);
+}
 
 export default function HomePage() {
   return renderDemoPage(App);
