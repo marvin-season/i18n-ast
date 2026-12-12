@@ -1,6 +1,12 @@
-import { useState } from "react";
+import { Archive, ArchiveRestore, Trash2, Save } from "lucide-react";
+import AdminDialog, { dirty } from "./AdminDialog.tsx";
 import type { Message } from "../i18n/catalog.ts";
-import { field, primaryButton, secondaryButton } from "./styles.ts";
+import {
+  dialogFooter,
+  field,
+  primaryButton,
+  secondaryButton,
+} from "./styles.ts";
 
 export type EditorSelection = { id?: string; message: Message };
 
@@ -12,8 +18,14 @@ export default function MessageEditor({
   onSave,
   onManage,
   onClose,
+  error,
+  published,
+  latest,
 }: {
   selection: EditorSelection;
+  error?: string;
+  published?: string;
+  latest?: Message;
   locale: string;
   label: string;
   busy: boolean;
@@ -21,125 +33,164 @@ export default function MessageEditor({
   onManage: (id: string, action: "archive" | "restore" | "delete") => void;
   onClose: () => void;
 }) {
-  const [draft, setDraft] = useState(selection.message);
-  const hasReferences = selection.message.references.length > 0;
+  const draft = selection.message;
+  const current = latest ?? draft;
+  const hasReferences = current.references.length > 0;
+  const conflict = current.translations[locale] !== draft.translations[locale];
   const id = selection.id;
 
   return (
-    <aside
-      id="message-editor"
-      className="min-w-0 self-start rounded-xl border border-line bg-white p-4 sm:p-5 shadow-xs lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto"
-      aria-labelledby="editor-title"
+    <AdminDialog
+      title={id ? "编辑词条" : "新增词条"}
+      busy={busy}
+      onClose={onClose}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
-        <h2
-          id="editor-title"
-          className="text-lg font-semibold tracking-tight scroll-mt-28 sm:scroll-mt-20"
-          tabIndex={-1}
-        >
-          {id ? "编辑词条" : "新增词条"}
-        </h2>
-        <button
-          type="button"
-          className="text-sm text-muted hover:text-ink rounded-md px-2 py-1 hover:bg-paper"
-          onClick={onClose}
-          disabled={busy}
-        >
-          关闭
-        </button>
-      </div>
       <form
-        className="mt-5 space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          onSave(draft);
+          const form = event.currentTarget;
+          const data = new FormData(form);
+          if (
+            conflict &&
+            data.get("text") !== (current.translations[locale] ?? "") &&
+            !window.confirm("该语种的译文已被修改，确定覆盖最新草稿吗？")
+          )
+            return;
+          const source = String(data.get("source"));
+          const meaning = String(data.get("meaning"));
+          const text = String(data.get("text"));
+          if (
+            id &&
+            (source !== draft.source || meaning.trim() !== draft.meaning) &&
+            Object.keys(current.translations).length &&
+            !window.confirm(
+              "修改原文或语义会生成新词条，未更新的各语种译文将被清空。确定继续吗？",
+            )
+          )
+            return;
+          onSave({
+            ...draft,
+            source,
+            meaning,
+            translations: { ...draft.translations, [locale]: text },
+          });
         }}
       >
-        <label className="block space-y-1.5 text-sm font-medium">
-          <span className="block">原文 · 简体中文</span>
-          <textarea
-            className={field + " leading-6"}
-            rows={2}
-            required
-            readOnly={hasReferences}
-            value={draft.source}
-            onChange={(event) =>
-              setDraft({ ...draft, source: event.target.value })
-            }
-          />
-        </label>
-        <label className="block space-y-1.5 text-sm font-medium">
-          <span className="block">语义</span>
-          <input
-            className={field}
-            readOnly={hasReferences}
-            value={draft.meaning}
-            onChange={(event) =>
-              setDraft({ ...draft, meaning: event.target.value })
-            }
-          />
-        </label>
-        <label className="block space-y-1.5 text-sm font-medium">
-          <span className="block">{label} 译文</span>
-          <textarea
-            className={field + " leading-6"}
-            rows={3}
-            lang={locale}
-            value={draft.translations[locale] ?? ""}
-            onChange={(event) =>
-              setDraft({
-                ...draft,
-                translations: {
-                  ...draft.translations,
-                  [locale]: event.target.value,
-                },
-              })
-            }
-          />
-        </label>
-        {hasReferences && (
-          <div className="border-t border-line pt-3">
-            <h3 className="text-sm font-medium">源码引用</h3>
-            <ul className="mt-2 space-y-1 text-xs break-all text-muted">
-              {selection.message.references.map(({ file, line, column }) => (
-                <li key={`${file}:${line}:${column}`} className="font-mono">
-                  {file}:{line}:{column}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-line">
-          <button type="submit" className={primaryButton} disabled={busy}>
-            保存词条
-          </button>
+        <fieldset disabled={busy} className="min-w-0 space-y-4 p-5">
+          <label className="block space-y-1.5 text-sm font-medium">
+            <span className="block">原文 · 简体中文</span>
+            <textarea
+              className={field + " leading-6"}
+              rows={2}
+              required
+              readOnly={hasReferences}
+              name="source"
+              defaultValue={draft.source}
+              data-focus={!id || undefined}
+            />
+          </label>
+          <label className="block space-y-1.5 text-sm font-medium">
+            <span className="block">语义</span>
+            <input
+              className={field}
+              readOnly={hasReferences}
+              name="meaning"
+              defaultValue={draft.meaning}
+            />
+          </label>
+          <label className="block space-y-1.5 text-sm font-medium">
+            <span className="block">{label} 译文</span>
+            <textarea
+              className={field + " leading-6"}
+              rows={3}
+              lang={locale}
+              name="text"
+              defaultValue={draft.translations[locale] ?? ""}
+              data-focus={!!id || undefined}
+            />
+          </label>
+          {conflict && (
+            <div className="break-words text-sm text-amber-800">
+              <p className="text-xs">最新草稿</p>
+              <p className="mt-1 whitespace-pre-wrap" lang={locale}>
+                {current.translations[locale] || "已清空"}
+              </p>
+            </div>
+          )}
+          {published && published !== draft.translations[locale] && (
+            <div className="text-sm text-muted">
+              <p className="text-xs">当前已发布</p>
+              <p className="mt-1 whitespace-pre-wrap break-words" lang={locale}>
+                {published}
+              </p>
+            </div>
+          )}
+          {hasReferences && (
+            <div className="border-t border-line pt-3">
+              <h3 className="text-sm font-medium">源码引用</h3>
+              <ul className="mt-2 space-y-1 text-xs break-all text-muted">
+                {current.references.map(({ file, line, column }) => (
+                  <li key={`${file}:${line}:${column}`} className="font-mono">
+                    {file}:{line}:{column}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </fieldset>
+        <footer className={dialogFooter}>
+          {error && (
+            <p role="alert" className="w-full break-words text-sm text-red-700">
+              {error}
+            </p>
+          )}
           {id && !hasReferences && (
-            <>
+            <div className="mr-auto flex items-center gap-2">
               <button
                 type="button"
                 className={secondaryButton}
                 disabled={busy}
-                onClick={() =>
-                  onManage(id, draft.archived ? "restore" : "archive")
-                }
+                onClick={(event) => {
+                  if (
+                    dirty(event.currentTarget.form!) &&
+                    !window.confirm("确定放弃未保存的修改吗？")
+                  )
+                    return;
+                  onManage(id, current.archived ? "restore" : "archive");
+                }}
               >
-                {draft.archived ? "恢复" : "归档"}
+                {current.archived ? (
+                  <ArchiveRestore size={16} />
+                ) : (
+                  <Archive size={16} />
+                )}
+                {current.archived ? "恢复" : "归档"}
               </button>
               <button
                 type="button"
-                className="px-2 py-2 text-sm font-medium text-red-700 hover:underline"
+                title="删除词条"
+                aria-label="删除词条"
+                className="grid size-10 place-items-center rounded-lg text-red-700 hover:bg-red-50"
                 disabled={busy}
                 onClick={() => {
-                  if (window.confirm("删除这条词条？已发布版本仍会保留。"))
+                  if (
+                    window.confirm(
+                      "删除此词条及所有语种的草稿？此操作无法撤销，已发布的历史版本会保留。",
+                    )
+                  )
                     onManage(id, "delete");
                 }}
               >
-                删除词条
+                <Trash2 size={16} />
               </button>
-            </>
+            </div>
           )}
-        </div>
+          <button type="submit" className={primaryButton} disabled={busy}>
+            <Save size={16} />
+            {busy ? "处理中…" : "保存词条"}
+          </button>
+        </footer>
       </form>
-    </aside>
+    </AdminDialog>
   );
 }

@@ -14,5 +14,9 @@
   "fr": {
     "label": "Fr",
     "formatLocale": "fr"
+  },
+  "ko": {
+    "label": "Ko",
+    "formatLocale": "ko"
   }
 }

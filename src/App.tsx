@@ -1,5 +1,6 @@
 "use client";
 
+import DemoHeader from "./DemoHeader.tsx";
 import Link from "next/link";
 
 import { useState } from "react";
@@ -18,48 +19,13 @@ export default function App({
   revision: number;
   localeOptions: LocaleOptions;
 }) {
-  const { language, changeLanguage } = useTranslation();
+  const { language } = useTranslation();
   const [count, setCount] = useState(0);
   const name = <Trans>张三</Trans>;
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5 sm:pb-6">
-        <div>
-          <h3 className="font-semibold tracking-tight">
-            <Trans>国际化演示</Trans>
-          </h3>
-          <p className="mt-1 text-xs text-muted tabular-nums sm:text-sm">
-            <Trans>词库版本 v{version}</Trans>
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-sm w-full justify-between sm:w-auto">
-          <span id="demo-language-label" className="sr-only">
-            <Trans>语言</Trans>
-          </span>
-          <select
-            aria-labelledby="demo-language-label"
-            value={language}
-            onChange={(event) => void changeLanguage(event.target.value)}
-            className="rounded-lg border border-line bg-white px-3 py-2 min-h-10 font-medium"
-          >
-            {Object.keys(localeOptions).map((locale) => (
-              <option key={locale} value={locale}>
-                {localeOptions[locale].label}
-              </option>
-            ))}
-          </select>
-          <Link
-            href="/admin"
-            className="font-medium text-accent inline-flex min-h-10 items-center justify-center rounded-lg px-3 hover:bg-accent-soft"
-          >
-            <Trans>词库管理</Trans>
-            <span className="ml-2 text-base leading-none" aria-hidden="true">
-              →
-            </span>
-          </Link>
-        </div>
-      </header>
+      <DemoHeader revision={version} localeOptions={localeOptions} />
       <section className="mt-6 grid gap-8 rounded-2xl border border-line bg-white px-5 py-8 shadow-xs sm:mt-10 sm:px-9 sm:py-12 md:grid-cols-[minmax(0,1fr)_minmax(13rem,28%)] md:items-end">
         <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl [overflow-wrap:anywhere] leading-[1.12] text-balance lg:text-6xl">
           <Trans>

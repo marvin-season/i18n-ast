@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Trans as Text, useTranslation } from "@/i18n";
+import { publicationChanges } from "../src/admin/changes.ts";
 import CatalogAdmin from "../src/admin/CatalogAdmin.tsx";
 import MessageEditor from "../src/admin/MessageEditor.tsx";
 import RootLayout from "../src/app/layout.tsx";
@@ -9,7 +10,9 @@ import { messageId } from "../src/i18n/message.ts";
 
 const { cookies } = vi.hoisted(() => ({ cookies: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies }));
-vi.mock("../src/app/page-locales.ts", () => ({ getPageLocales: () => locales }));
+vi.mock("../src/app/page-locales.ts", () => ({
+  getPageLocales: () => locales,
+}));
 
 const locales = {
   zh: { label: "简体中文", formatLocale: "zh-CN" },
@@ -231,7 +234,8 @@ describe("catalog layout", () => {
     expect(html).toContain("Orders");
     expect(html).toContain("待发布");
     expect(html).toContain("1 处引用");
-    expect(html).toContain(">编辑</button>");
+    expect(html).toContain('aria-label="编辑 · 订单"');
+    expect(html).toContain("发布词库 · 1");
   });
 
   it("renders only the first page of active messages and shows the total", () => {
@@ -250,13 +254,50 @@ describe("catalog layout", () => {
       />,
     );
 
-    expect(html.match(/>编辑<\/button>/g)).toHaveLength(20);
+    expect(html.match(/aria-label="编辑 · /g)).toHaveLength(20);
     expect(html).not.toContain("示例词条 1<");
     expect(html).toContain("示例词条 21<");
     expect(html).not.toContain("示例词条 22<");
     expect(html).toContain("第 1–20 条，共 21 条");
     expect(html).toContain('disabled="">上一页</button>');
     expect(html).toContain('aria-controls="catalog-table">下一页</button>');
+  });
+
+  it("summarizes all languages including cleared, archived and deleted translations", () => {
+    expect(
+      publicationChanges({
+        locales,
+        editVersion: 1,
+        messages: {
+          a: { ...referenced, translations: { en: "edited", ja: "added" } },
+          b: { ...referenced, translations: {} },
+          c: { ...referenced, archived: true },
+          d: referenced,
+        },
+        revision: {
+          version: 1,
+          translations: {
+            en: {
+              a: "old",
+              b: "cleared",
+              c: "Orders",
+              d: "Orders",
+              e: "deleted",
+            },
+          },
+        },
+      }),
+    ).toEqual([
+      {
+        code: "en",
+        label: "English",
+        added: 0,
+        changed: 1,
+        removed: 3,
+        total: 4,
+      },
+      { code: "ja", label: "ja", added: 1, changed: 0, removed: 0, total: 1 },
+    ]);
   });
 
   it("shows source references and keeps referenced metadata read-only", () => {

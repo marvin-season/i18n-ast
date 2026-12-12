@@ -1,14 +1,27 @@
 "use client";
 
+import {
+  ArrowLeft,
+  RefreshCw,
+  Plus,
+  Search,
+  Upload,
+  Languages,
+  Pencil,
+  X,
+} from "lucide-react";
+import PublishDialog from "./PublishDialog.tsx";
+import { publicationChanges } from "./changes.ts";
 import { defaultLocale } from "../i18n/config.ts";
 import LocaleForm from "./LocaleForm.tsx";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Message } from "../i18n/catalog.ts";
 import type { CatalogAction, CatalogView } from "../i18n/catalog-view.ts";
 import MessageEditor, { type EditorSelection } from "./MessageEditor.tsx";
 import {
   field,
+  iconButton,
   primaryButton,
   secondaryButton,
   statusLabel,
@@ -21,7 +34,7 @@ const emptyMessage: Message = {
   references: [],
   archived: false,
 };
-type Filter = "all" | "missing" | "translated" | "archived";
+type Filter = "all" | "missing" | "translated" | "pending" | "archived";
 const pageSizes = [10, 20, 50];
 
 function translationStatus(
@@ -52,6 +65,14 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
   const [error, setError] = useState("");
   const tableRef = useRef<HTMLTableElement>(null);
 
+  const [publishing, setPublishing] = useState(false);
+  const changes = publicationChanges(catalog);
+  const count = changes.reduce((sum, change) => sum + change.total, 0);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 3500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const [addingLocale, setAddingLocale] = useState(false);
   const [selected, setSelected] = useState("");
   const targets = Object.keys(catalog.locales).filter(
@@ -61,9 +82,19 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
   const label = catalog.locales[locale]?.label;
   const messages = Object.entries(catalog.messages);
   const revision = catalog.revision;
+  const active = messages.filter(([, message]) => !message.archived);
+  const filled = active.filter(
+    ([, message]) => message.translations[locale],
+  ).length;
   const needle = query.trim().toLowerCase();
   const hasFilters = Boolean(needle) || filter !== "all";
-  const rows = messages.filter(([, message]) => {
+  const rows = messages.filter(([id, message]) => {
+    if (
+      filter === "pending" &&
+      translationStatus(message, locale, revision?.translations[locale]?.[id])
+        .state !== "pending"
+    )
+      return false;
     if (filter === "archived" ? !message.archived : message.archived)
       return false;
     if (filter === "missing" && message.translations[locale]) return false;
@@ -83,13 +114,14 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
 
   if (page !== currentPage) setPage(currentPage);
 
-  function goToPage(nextPage: number) {
+  function goToPage(nextPage: number, focusTable = true) {
     setPage(nextPage);
-    tableRef.current?.focus({ preventScroll: true });
+    if (focusTable) tableRef.current?.focus({ preventScroll: true });
     tableRef.current?.scrollIntoView({ block: "start" });
   }
 
   async function update(command?: CatalogAction, title = "已刷新词库") {
+    if (busy) return;
     setBusy(true);
     setNotice("");
     setError("");
@@ -107,12 +139,33 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
             }
           : { cache: "no-store" },
       );
+      if (response.status === 409) {
+        const latest = await fetch("/api/catalog", { cache: "no-store" });
+        if (!latest.ok) throw new Error("读取最新词库失败，请重试。");
+        const next: CatalogView = await latest.json();
+        if (editor) {
+          if (
+            !Object.hasOwn(next.locales, locale) ||
+            (editor.id && !next.messages[editor.id])
+          )
+            throw new Error("该词条或语种已移除，请保留输入后关闭并刷新词库。");
+          setSelected(locale);
+        }
+        setCatalog(next);
+        if (publishing && !publicationChanges(next).length) {
+          setPublishing(false);
+          setNotice("词库已更新，没有待发布的变更。");
+          return;
+        }
+        throw new Error("词库已有更新，已读取最新内容。请核对后重试。");
+      }
       if (!response.ok) {
         const failure = await response.json().catch(() => null);
         throw new Error(failure?.error ?? "词库请求失败，请重试。");
       }
       const next: CatalogView = await response.json();
       setCatalog(next);
+      setPublishing(false);
       if (command?.action === "addLocale") {
         setSelected(Intl.getCanonicalLocales(command.draft.code)[0]);
         setAddingLocale(false);
@@ -137,10 +190,8 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
 
   function edit(selection: EditorSelection) {
     setError("");
+    setNotice("");
     setEditor(selection);
-    requestAnimationFrame(() =>
-      document.getElementById("editor-title")?.focus(),
-    );
   }
 
   return (
@@ -151,53 +202,75 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
             href="/"
             className="text-sm font-medium text-accent underline-offset-4 hover:underline inline-flex items-center gap-1.5"
           >
-            <span aria-hidden="true">←</span>
+            <ArrowLeft size={16} />
             返回演示
           </Link>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              词库管理
-            </h1>
+            <h1 className="text-2xl font-semibold">词库管理</h1>
             <p className="text-sm text-muted tabular-nums rounded-full border border-line bg-white px-2.5 py-1">
               已发布 v{revision?.version ?? 0}
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:justify-end">
           <button
             type="button"
-            className={secondaryButton}
+            className={iconButton}
             disabled={busy}
+            aria-label="刷新词库"
+            title="刷新词库"
             onClick={() => void update()}
           >
-            刷新词库
+            <RefreshCw
+              size={16}
+              className={
+                busy && !editor && !addingLocale && !publishing
+                  ? "animate-spin"
+                  : undefined
+              }
+            />
           </button>
           <button
             type="button"
             className={secondaryButton}
-            disabled={busy || Boolean(editor) || addingLocale}
-            onClick={() => {
-              setAddingLocale(true);
-              setError("");
-              setNotice("");
-            }}
+            disabled={busy || !locale}
+            onClick={() => edit({ message: emptyMessage })}
           >
-            新增语种
+            <Plus size={16} />
+            新增词条
           </button>
           <button
             type="button"
             className={primaryButton}
-            disabled={busy || Boolean(editor)}
-            onClick={() => void update({ action: "publish" })}
+            disabled={busy || !count}
+            title={count ? "查看全部语种的变更" : "没有待发布的变更"}
+            onClick={() => {
+              setError("");
+              setNotice("");
+              setPublishing(true);
+            }}
           >
-            发布词库
+            <Upload size={16} />
+            发布词库{count > 0 && " · " + count}
           </button>
         </div>
       </header>
-
+      {publishing && (
+        <PublishDialog
+          changes={changes}
+          busy={busy}
+          error={error}
+          onClose={() => {
+            setPublishing(false);
+            setError("");
+          }}
+          onPublish={() => void update({ action: "publish" })}
+        />
+      )}
       {addingLocale && (
         <LocaleForm
           busy={busy}
+          error={error}
           onClose={() => {
             setAddingLocale(false);
             setError("");
@@ -211,11 +284,14 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
         />
       )}
       {notice && (
-        <p role="status" className="mt-4 text-sm text-accent">
+        <p
+          role="status"
+          className="fixed top-4 left-1/2 z-40 max-w-[90vw] -translate-x-1/2 rounded-lg bg-ink px-4 py-2 text-sm break-words text-white shadow-md pointer-events-none"
+        >
           {notice}
         </p>
       )}
-      {error && (
+      {error && !editor && !addingLocale && !publishing && (
         <p
           role="alert"
           className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm break-words text-red-800"
@@ -226,63 +302,109 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
 
       <section
         aria-label="词条筛选"
-        className="flex flex-wrap items-center gap-2 py-2 sm:gap-3 sticky top-0 z-30 bg-paper sm:h-20 sm:flex-nowrap sm:py-0"
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-3 sm:gap-3 sticky top-0 z-30 bg-paper sm:h-20 sm:grid-cols-[minmax(0,auto)_minmax(9rem,1fr)_auto] sm:py-0"
       >
-        <select
-          aria-label="目标语种"
-          className="rounded-lg border border-line bg-white px-3.5 py-2 text-sm min-w-0 max-sm:flex-1 min-h-10"
-          disabled={busy || Boolean(editor) || !locale}
-          value={locale ?? ""}
-          onChange={(event) => {
-            setSelected(event.target.value);
-            setPage(1);
-          }}
-        >
-          {!locale && <option value="">暂无目标语种</option>}
-          {targets.map((code) => (
-            <option key={code} value={code}>
-              {catalog.locales[code].label}
-            </option>
-          ))}
-        </select>
-        <input
-          type="search"
-          aria-label="搜索原文、译文、语义或文件"
-          placeholder="搜索文案、语义或路径"
-          className={field + " min-w-0 sm:max-w-md flex-1 max-sm:flex-none"}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setPage(1);
-          }}
-        />
+        <div className="col-span-2 flex min-w-0 items-center gap-2 sm:col-span-1">
+          <Languages size={18} className="shrink-0 text-muted" />
+          <select
+            aria-label="目标语种"
+            className={field + " min-w-0 flex-1 sm:max-w-44"}
+            disabled={busy || !locale}
+            value={locale ?? ""}
+            onChange={(event) => {
+              setSelected(event.target.value);
+              setQuery("");
+              setFilter("all");
+              goToPage(1, false);
+            }}
+          >
+            {!locale && <option value="">暂无目标语种</option>}
+            {targets.map((code) => (
+              <option key={code} value={code}>
+                {catalog.locales[code].label} · {code}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className={secondaryButton}
+            aria-label="新增语种"
+            title="新增语种"
+            disabled={busy}
+            onClick={() => {
+              setError("");
+              setNotice("");
+              setAddingLocale(true);
+            }}
+          >
+            <Plus size={16} />
+            新增语种
+          </button>
+          {locale && (
+            <span className="shrink-0 text-xs text-muted tabular-nums hidden lg:inline">
+              已填写 {filled}/{active.length}
+            </span>
+          )}
+        </div>
+        <div className="relative min-w-0">
+          <Search
+            size={16}
+            className="pointer-events-none absolute top-3 left-3 text-muted"
+          />
+          <input
+            type="search"
+            aria-label="搜索原文、译文、语义或文件"
+            placeholder="搜索原文、译文、语义或文件"
+            className={
+              field +
+              " min-w-0 pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden"
+            }
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(1);
+              if (
+                tableRef.current &&
+                tableRef.current.getBoundingClientRect().top < 0
+              )
+                tableRef.current.scrollIntoView({ block: "start" });
+            }}
+          />
+          {query && (
+            <button
+              type="button"
+              aria-label="清空搜索"
+              title="清空搜索"
+              className="absolute top-0 right-0 grid size-10 place-items-center text-muted hover:text-ink"
+              onClick={(event) => {
+                event.currentTarget.parentElement
+                  ?.querySelector("input")
+                  ?.focus();
+                setQuery("");
+                goToPage(1, false);
+              }}
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
         <select
           aria-label="翻译状态"
-          className="rounded-lg border border-line bg-white px-3.5 py-2 text-sm min-w-0 max-sm:flex-1 min-h-10"
+          className={field}
           value={filter}
           onChange={(event) => {
             setFilter(event.target.value as Filter);
-            setPage(1);
+            goToPage(1, false);
           }}
         >
           <option value="all">全部活跃词条</option>
           <option value="missing">待翻译</option>
+          <option value="pending">待发布</option>
           <option value="translated">已填写</option>
           <option value="archived">已归档</option>
         </select>
-        <button
-          type="button"
-          className={secondaryButton + " sm:ml-auto"}
-          disabled={busy || !locale || addingLocale}
-          onClick={() => edit({ message: emptyMessage })}
-        >
-          新增词条
-        </button>
       </section>
-      <div
-        data-editing={Boolean(editor)}
-        className="grid gap-4 lg:data-[editing=true]:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)]"
-      >
+      <div>
         <div className="order-2 min-w-0 self-start rounded-xl border border-line bg-white lg:order-first shadow-xs">
           <table
             ref={tableRef}
@@ -305,7 +427,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                   原文 / 语义
                 </th>
                 <th
-                  className="px-4 py-3 font-medium text-xs"
+                  className="px-4 py-3 font-medium text-xs truncate"
                   scope="col"
                   role="columnheader"
                 >
@@ -390,11 +512,13 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                     >
                       <button
                         type="button"
-                        className="font-medium text-accent rounded-md px-2 py-1 hover:bg-accent-soft max-sm:min-h-9 max-sm:px-3"
+                        className="font-medium text-accent rounded-md px-2 py-1 hover:bg-accent-soft max-sm:min-h-9 max-sm:px-3 inline-grid place-items-center size-10"
+                        aria-label={"编辑 · " + message.source}
+                        title="编辑词条"
                         disabled={busy || !locale || addingLocale}
                         onClick={() => edit({ id, message })}
                       >
-                        编辑
+                        <Pencil size={16} />
                       </button>
                     </td>
                   </tr>
@@ -407,9 +531,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                     className="px-4 py-12 text-center text-muted max-sm:block"
                     role="cell"
                   >
-                    {hasFilters
-                      ? "没有符合筛选条件的词条。"
-                      : "运行 pnpm i18n:sync 导入源码词条，或点击新增词条。"}
+                    {hasFilters ? "没有符合筛选条件的词条。" : "暂无词条。"}
                     {hasFilters && (
                       <button
                         type="button"
@@ -492,6 +614,13 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
         {editor && (
           <MessageEditor
             key={editor.id ?? "new"}
+            error={error}
+            published={
+              editor.id
+                ? revision?.translations[locale]?.[editor.id]
+                : undefined
+            }
+            latest={editor.id ? catalog.messages[editor.id] : undefined}
             selection={editor}
             locale={locale}
             label={label}
@@ -512,7 +641,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
                     text: draft.translations[locale] ?? "",
                   },
                 },
-                "已保存词条",
+                "已保存草稿 · " + label,
               )
             }
             onManage={(id, action) =>

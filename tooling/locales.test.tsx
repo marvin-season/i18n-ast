@@ -5,14 +5,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GET, POST } from "../src/app/api/catalog/route.ts";
 import HomePage from "../src/app/page.tsx";
+import CartPage from "../src/app/examples/cart/page.tsx";
+import MeetingPage from "../src/app/examples/meeting/page.tsx";
 import AdminPage from "../src/app/admin/page.tsx";
 import RootLayout from "../src/app/layout.tsx";
 import type { CatalogAction, CatalogView } from "../src/i18n/catalog-view.ts";
 import { messageId } from "../src/i18n/message.ts";
 import { readCatalog } from "../src/server/catalog-db.ts";
 
+let language = "ko";
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => ({ value: "ko" }) }),
+  cookies: async () => ({ get: () => ({ value: language }) }),
 }));
 vi.mock("../src/i18n/generated/messages.json", () => ({
   default: { pinned: false, revision: 0, messages: { zh: {} } },
@@ -26,6 +29,7 @@ const initial = {
   ja: { label: "日本語" },
 };
 beforeEach(() => {
+  language = "ko";
   directory = mkdtempSync(join(tmpdir(), "i18n-locales-"));
   path = join(directory, "locales.json");
   writeFileSync(path, JSON.stringify(initial));
@@ -54,6 +58,17 @@ async function home() {
   return renderToStaticMarkup(await RootLayout({ children: await HomePage() }));
 }
 const korean = { code: "ko", label: "한국어", formatLocale: "ko-KR" };
+it("uses the selected language and formats totals and local dates across example pages", async () => {
+  language = "en";
+  const cart = renderToStaticMarkup(await CartPage());
+  expect(cart).toContain('href="/examples/meeting"');
+  expect(cart).toContain("Wireless headphones");
+  expect(cart).toContain("CN¥366.00");
+  const meeting = renderToStaticMarkup(await MeetingPage());
+  expect(meeting).toContain('href="/examples/cart"');
+  expect(meeting).toContain("Tuesday, December 15, 2026");
+  expect(meeting).toContain("Wednesday, December 16, 2026");
+});
 it("uses one live configuration for the admin, SSR, cookie and published translations", async () => {
   const source = "国际化演示";
   const id = messageId(source);

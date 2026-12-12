@@ -1,4 +1,6 @@
-import { field, primaryButton, secondaryButton } from "./styles.ts";
+import { Save } from "lucide-react";
+import AdminDialog from "./AdminDialog.tsx";
+import { field, primaryButton, dialogFooter } from "./styles.ts";
 
 import type { LocaleDraft } from "../i18n/config.ts";
 
@@ -6,51 +8,68 @@ export default function LocaleForm({
   busy,
   onSave,
   onClose,
+  error,
 }: {
   busy: boolean;
+  error: string;
   onSave: (draft: LocaleDraft) => void;
   onClose: () => void;
 }) {
   return (
-    <form
-      aria-label="新增语种"
-      className="flex flex-wrap items-end gap-3 border-b border-line py-4 text-sm"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const code = String(data.get("code")).trim();
-        onSave({
-          code,
-          label: String(data.get("label")).trim(),
-          formatLocale: String(data.get("formatLocale")).trim() || code,
-        });
-      }}
-    >
-      <label className="grid min-w-36 flex-1 gap-1.5">
-        语言代码
-        <input name="code" className={field} required placeholder="fr" />
-      </label>
-      <label className="grid min-w-36 flex-1 gap-1.5">
-        显示名称
-        <input name="label" className={field} required placeholder="Français" />
-      </label>
-      <label className="grid min-w-44 flex-1 gap-1.5">
-        日期和金额格式（可选）
-        <input name="formatLocale" className={field} placeholder="fr-FR" />
-      </label>
-      <div className="flex gap-2">
-        <button className={primaryButton} disabled={busy} type="submit">
-          保存语种
-        </button>
-        <button
-          className={secondaryButton}
+    <AdminDialog title="新增语种" busy={busy} onClose={onClose}>
+      <form
+        aria-label="新增语种"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          const code = String(data.get("code")).trim();
+          onSave({
+            code,
+            label: String(data.get("label")).trim(),
+            formatLocale: String(data.get("formatLocale")).trim() || code,
+          });
+        }}
+      >
+        <fieldset
           disabled={busy}
-          type="button"
-          onClick={onClose}
+          className="grid min-w-0 gap-4 p-5 text-sm sm:grid-cols-2"
         >
-          取消
-        </button>
-      </div>
-    </form>
+          <label className="grid min-w-0 flex-1 gap-1.5">
+            语言代码
+            <input
+              name="code"
+              data-focus=""
+              className={field}
+              required
+              placeholder="fr"
+            />
+          </label>
+          <label className="grid min-w-0 flex-1 gap-1.5">
+            显示名称
+            <input
+              name="label"
+              className={field}
+              required
+              placeholder="Français"
+            />
+          </label>
+          <label className="grid min-w-0 flex-1 gap-1.5 sm:col-span-2">
+            日期和金额格式（可选）
+            <input name="formatLocale" className={field} placeholder="fr-FR" />
+          </label>
+        </fieldset>
+        <footer className={dialogFooter}>
+          {error && (
+            <p role="alert" className="w-full break-words text-sm text-red-700">
+              {error}
+            </p>
+          )}
+          <button className={primaryButton} type="submit" disabled={busy}>
+            <Save size={16} />
+            {busy ? "保存中…" : "保存语种"}
+          </button>
+        </footer>
+      </form>
+    </AdminDialog>
   );
 }
