@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { once } from "node:events";
 import { join } from "node:path";
@@ -10,7 +10,7 @@ import type { CatalogAction } from "@marvin-season/i18n-ast/admin";
 const directory = mkdtempSync(join(tmpdir(), "i18n-deploy-"));
 const instances: ChildProcess[] = [];
 const env = { ...process.env, I18N_DATA_DIR: directory };
-for (const key of ["I18N_DB", "I18N_LOCALES", "I18N_SEED", "I18N_ORIGIN"])
+for (const key of ["I18N_DB", "I18N_LOCALES", "I18N_ORIGIN"])
   delete (env as NodeJS.ProcessEnv)[key];
 
 async function start() {
@@ -76,7 +76,21 @@ async function html(host: string, path: string, locale = "") {
     .replaceAll("<!-- -->", "");
 }
 try {
+  execFileSync("pnpm", ["i18n:sync"], { env, stdio: "inherit" });
   const first = await start();
+  const synced = await request(first);
+  assert.equal(synced.revision, undefined);
+  assert.match(await html(first, "/en"), /已发货/);
+  const english = await request(
+    first,
+    {
+      action: "save",
+      id: messageId("已发货"),
+      draft: { source: "已发货", meaning: "", locale: "en", text: "Shipped" },
+    },
+    synced.editVersion,
+  );
+  await request(first, { action: "publish" }, english.editVersion);
   const zh = await html(first, "/");
   const en = await html(first, "/en");
   for (const page of [zh, en]) {

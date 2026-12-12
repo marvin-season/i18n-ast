@@ -16,7 +16,7 @@ pnpm install
 pnpm i18n-setup
 ```
 
-首页演示多语种切换，`/admin` 管理词条。服务默认监听 `127.0.0.1:3000`。程序首次创建 `data/i18n.sqlite` 时会导入 `catalog/seed.json` 中的词条和历史版本。已有数据库会保留其内容。可用 `I18N_SEED` 指定其他 v2 格式的种子 JSON，用 `I18N_DB` 指定数据库位置。
+首页演示多语种切换，`/admin` 管理词条。服务默认监听 `127.0.0.1:3000`。`pnpm i18n-setup` 先运行 `pnpm i18n:sync`，再启动开发服务。SQLite 从空库开始，同步脚本从源码提取原文和引用。首次同步后没有译文或发布记录，未翻译的内容显示原文。可用 `I18N_DB` 指定数据库路径，默认使用 `data/i18n.sqlite`。
 
 ## 在源码中声明词条
 
@@ -109,7 +109,7 @@ other {{count}} товара
 
 ## 持久化与验收
 
-将 `I18N_DATA_DIR` 指向同一个可写的持久化目录，存放 i18n.sqlite 和 locales.json。首次缺少配置时从 catalog/locales.json 初始化。已有部署迁移前须备份并迁入两份数据，显式的 `I18N_DB`、`I18N_LOCALES` 分别优先。多进程需共用支持 SQLite 文件锁和原子重命名的存储。构建后用 `pnpm test:deployment` 在独立临时目录验证首屏、发布、重启、双进程和恢复，使用默认种子且不固定发布版本。
+将 `I18N_DATA_DIR` 指向同一个可写的持久化目录，存放 i18n.sqlite 和 locales.json。首次缺少配置时从 catalog/locales.json 初始化。已有部署迁移前须备份并迁入两份数据，显式的 `I18N_DB`、`I18N_LOCALES` 分别优先。多进程需共用支持 SQLite 文件锁和原子重命名的存储。构建后用 `pnpm test:deployment` 在独立临时目录验证首屏、发布、重启、双进程和恢复，测试会先同步源码并发布测试译文，构建时请勿固定发布版本。
 
 `pnpm i18n:benchmark` 使用 2,000 条词条、单目标语种、每页 20 条，预热后取 15 次本机查询中位数。1 版时全量数据约 615 KB，分页约 7.5 KB、3.29 ms。发布历史从 1 版增至 100 版，最新快照读取从 1.42 ms 到 1.33 ms，分页为 3.29 ms。体积为未压缩 JSON，耗时不含网络和渲染。
 

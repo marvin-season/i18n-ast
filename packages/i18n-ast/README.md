@@ -11,7 +11,7 @@ pnpm add @marvin-season/i18n-ast
 pnpm exec i18n-ast install-skill
 ```
 
-第二条命令可选，将 Skill 安装到当前项目的 `.agents/skills/i18n-ast-setup`，保留已有修改。在该项目的新 Codex 会话中输入 `$i18n-ast-setup 接入国际化`，有在线管理需求时补充“使用 SQLite”。安装命令本身不会修改业务文件或创建路由。
+第二条命令可选，将 Skill 安装到当前项目的 `.agents/skills/i18n-ast-setup`。升级依赖后再次运行该命令，可更新未修改的 0.1.0 版 Skill。遇到本地修改会停止并保留原文件。在该项目的新 Codex 会话中输入 `$i18n-ast-setup 接入国际化`，有在线管理需求时补充“使用 SQLite”。安装命令本身不会修改业务文件或创建路由。
 
 ## 提取与发布
 
@@ -88,7 +88,7 @@ export default withI18n({});
 
 ## 可选的在线管理
 
-在有持久化存储的 Node 服务上用 `pnpm exec i18n-ast scan --sqlite` 同步 src。check、publish、export 也支持 `--sqlite`。CLI 和服务使用相同工作目录及环境变量。空项目默认使用 data/i18n.sqlite 和 data/locales.json，初始语种为 zh 和 en。可通过 I18N_DATA_DIR 指向持久化目录，I18N_DB、I18N_LOCALES 可分别指定数据库和已有配置文件。若有 catalog/seed.json 或 I18N_SEED 指定的 v2 词库，首次建库会导入。默认使用已有 catalog/locales.json，指定数据目录时仅用它初始化语种。
+在有持久化存储的 Node 服务上用 `pnpm exec i18n-ast scan --sqlite` 同步 src。check、publish、export 也支持 `--sqlite`。CLI 和服务使用相同工作目录及环境变量。空项目默认使用 data/i18n.sqlite 和 data/locales.json，初始语种为 zh 和 en。可通过 I18N_DATA_DIR 指向持久化目录，I18N_DB、I18N_LOCALES 可分别指定数据库和已有配置文件。首次建库时词库为空，scan 从源码同步原文和引用，同一词条的已有译文和发布历史会保留。默认使用已有 catalog/locales.json，指定数据目录时仅用它初始化语种。
 
 ```ts
 import {

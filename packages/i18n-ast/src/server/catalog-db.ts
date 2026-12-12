@@ -1,12 +1,7 @@
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import {
-  parseCatalog,
-  type Catalog,
-  type Message,
-  type Reference,
-} from "../catalog.ts";
+import type { Catalog, Message, Reference } from "../catalog.ts";
 
 const schema = `
   CREATE TABLE catalog_state (id INTEGER PRIMARY KEY CHECK (id = 1), edit_version INTEGER NOT NULL);
@@ -178,21 +173,18 @@ export function databasePath() {
   );
 }
 
-function seedCatalog(): Catalog {
-  const path = process.env.I18N_SEED || resolve("catalog/seed.json");
-  if (!process.env.I18N_SEED && !existsSync(path))
-    return { schemaVersion: 2, messages: {}, revisions: [] };
-  return parseCatalog(readFileSync(/* turbopackIgnore: true */ path, "utf8"));
+function emptyCatalog(): Catalog {
+  return { schemaVersion: 2, messages: {}, revisions: [] };
 }
 
 export function inspectCatalog() {
   const path = databasePath();
-  if (!existsSync(path)) return seedCatalog();
+  if (!existsSync(path)) return emptyCatalog();
   const db = new DatabaseSync(path, { readOnly: true, timeout: 5000 });
   try {
     return transaction(db, false, () => {
       const version = db.prepare("PRAGMA user_version").get()?.user_version;
-      if (!version) return seedCatalog();
+      if (!version) return emptyCatalog();
       if (version !== 2) throw new Error("当前程序无法读取此词库数据库版本。");
       return loadCatalog(db);
     });
@@ -211,13 +203,7 @@ function withDatabase<T>(operation: (db: DatabaseSync) => T) {
     if (schemaVersion() === 0) {
       transaction(db, true, () => {
         if (schemaVersion() !== 0) return;
-        const seed = seedCatalog();
         db.exec(schema);
-        storeChanges(
-          db,
-          { schemaVersion: 2, messages: {}, revisions: [] },
-          seed,
-        );
       });
     }
     if (schemaVersion() !== 2)

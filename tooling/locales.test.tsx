@@ -8,10 +8,17 @@ import HomePage from "../src/app/page.tsx";
 import CartPage from "../src/app/examples/cart/page.tsx";
 import MeetingPage from "../src/app/examples/meeting/page.tsx";
 import AdminPage from "../src/app/admin/page.tsx";
+import CatalogAdmin from "../src/admin/CatalogAdmin.tsx";
 import RootLayout from "../src/app/layout.tsx";
 import type { CatalogAction, CatalogView } from "@marvin-season/i18n-ast/admin";
 import { messageId } from "@marvin-season/i18n-ast/core";
-import { readCatalog } from "@marvin-season/i18n-ast/server";
+import {
+  catalogPage,
+  readCatalog,
+  updateCatalog,
+} from "@marvin-season/i18n-ast/server";
+import { mergeExtraction } from "@marvin-season/i18n-ast/catalog";
+import { scanSources } from "@marvin-season/i18n-ast/extract";
 
 let language = "ko";
 vi.mock("next/headers", () => ({
@@ -21,6 +28,7 @@ vi.mock("../src/i18n/generated/messages.json", () => ({
   default: { pinned: false, revision: 0, messages: { zh: {} } },
 }));
 
+const { messages } = scanSources(process.cwd());
 let directory: string;
 let path: string;
 const initial = {
@@ -35,7 +43,7 @@ beforeEach(() => {
   writeFileSync(path, JSON.stringify(initial));
   vi.stubEnv("I18N_LOCALES", path);
   vi.stubEnv("I18N_DB", join(directory, "catalog.sqlite"));
-  vi.stubEnv("I18N_SEED", "catalog/seed.json");
+  updateCatalog((catalog) => mergeExtraction(catalog, messages));
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -60,7 +68,16 @@ async function home() {
   return renderToStaticMarkup(await RootLayout({ children: await HomePage() }));
 }
 const korean = { code: "ko", label: "한국어", formatLocale: "ko-KR" };
+function translate(source: string, locale: string, text: string) {
+  return send({
+    action: "save",
+    id: messageId(source),
+    draft: { source, meaning: "", locale, text },
+  });
+}
 it("uses the selected language and formats totals and local dates across example pages", async () => {
+  await translate("无线耳机", "en", "Wireless headphones");
+  await send({ action: "publish" });
   language = "en";
   const cart = renderToStaticMarkup(await CartPage());
   expect(cart).toContain('href="/examples/meeting"');
@@ -85,8 +102,8 @@ it("uses one live configuration for the admin, SSR, cookie and published transla
   await send({ action: "addLocale", draft: korean });
   expect(JSON.parse(readFileSync(path, "utf8")).ko.label).toBe("한국어");
   expect(renderToStaticMarkup(AdminPage())).toContain('value="ko">한국어');
-  const draft = await save("국제화 데모");
-  expect(draft.messages[id].translations).toEqual({
+  await save("국제화 데모");
+  expect(readCatalog().catalog.messages[id].translations).toEqual({
     ...original,
     ko: "국제화 데모",
   });
@@ -110,7 +127,10 @@ it("uses one live configuration for the admin, SSR, cookie and published transla
     JSON.stringify({ zh: initial.zh, ko: { label: "한국어" } }),
   );
   expect(await home()).toContain("국제화 데모");
-  expect(renderToStaticMarkup(AdminPage())).toContain("국제화 데모");
+  const page = catalogPage(new URLSearchParams({ q: source, locale: "ko" }));
+  expect(renderToStaticMarkup(<CatalogAdmin initial={page} />)).toContain(
+    "국제화 데모",
+  );
   await save("");
   await send({ action: "publish" });
   expect(await home()).toContain("国际化演示");
@@ -135,7 +155,10 @@ it("rejects duplicate and invalid locales, unknown targets and broken placeholde
   expect(JSON.parse(readFileSync(path, "utf8"))).toEqual(initial);
 });
 
-it("clears one seeded translation without changing other languages", async () => {
+it("clears one translation without changing other languages", async () => {
+  await translate("张三", "ja", "張三");
+  await translate("张三", "en", "Zhang San");
+  await send({ action: "publish" });
   const id = messageId("张三");
   const { ja, ...others } = readCatalog().catalog.messages[id].translations;
   expect(ja).toBe("張三");
@@ -146,7 +169,7 @@ it("clears one seeded translation without changing other languages", async () =>
   });
   await send({ action: "publish" });
   expect(
-    readCatalog().catalog.revisions.at(-1)?.translations.ja[id],
+    readCatalog().catalog.revisions.at(-1)?.translations.ja?.[id],
   ).toBeUndefined();
   expect(readCatalog().catalog.messages[id].translations).toEqual(others);
 });
@@ -195,6 +218,8 @@ it("guards stale writes, merges retries, and rejects removed targets", async () 
 });
 
 it("paginates and finds candidates, compares versions and retains drafts", async () => {
+  await translate("国际化演示", "en", "Internationalization demo");
+  await send({ action: "publish" });
   const get = (query: string) =>
     GET(new Request("http://localhost/api/catalog?" + query)).json();
   const page = await get("page=2&size=10");

@@ -6,7 +6,7 @@ import {
   renameSync,
   rmSync,
 } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
@@ -51,8 +51,18 @@ async function run() {
     );
     mkdirSync(dirname(file), { recursive: true });
     if (!existsSync(file)) writeFileSync(file, skill, { flag: "wx" });
-    else if (readFileSync(file, "utf8") !== skill)
-      throw new Error(file + " 已存在，未覆盖。");
+    else {
+      const installed = readFileSync(file, "utf8");
+      if (installed !== skill) {
+        const originalV010 =
+          "f3ee0fd555431bd0d57d7131aee6e9aa7e9a61cb2d2e0a13fb33e3877679e87d";
+        if (
+          createHash("sha256").update(installed).digest("hex") !== originalV010
+        )
+          throw new Error(file + " 已有本地修改，未覆盖。");
+        writeOutput(file, skill);
+      }
+    }
     console.log("已安装项目技能 $i18n-ast-setup");
     return;
   }

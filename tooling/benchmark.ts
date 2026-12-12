@@ -10,7 +10,6 @@ import {
 import { catalogPage } from "@marvin-season/i18n-ast/server";
 const dir = mkdtempSync(join(tmpdir(), "catalog-bench-"));
 process.env.I18N_DB = join(dir, "bench.db");
-process.env.I18N_SEED = join(dir, "seed.json");
 process.env.I18N_LOCALES = join(dir, "locales.json");
 function measure(read: () => unknown) {
   const bytes = Buffer.byteLength(JSON.stringify(read()));
@@ -22,10 +21,6 @@ function measure(read: () => unknown) {
   return { bytes, medianMs: samples[7].toFixed(2) };
 }
 try {
-  writeFileSync(
-    process.env.I18N_SEED,
-    JSON.stringify({ schemaVersion: 2, messages: {}, revisions: [] }),
-  );
   writeFileSync(
     process.env.I18N_LOCALES,
     JSON.stringify({ zh: { label: "中文" }, en: { label: "English" } }),

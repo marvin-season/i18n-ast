@@ -25,7 +25,6 @@ beforeEach(() => {
     "I18N_DB",
     "I18N_DATA_DIR",
     "I18N_LOCALES",
-    "I18N_SEED",
     "I18N_REVISION",
   ])
     vi.stubEnv(name, undefined);

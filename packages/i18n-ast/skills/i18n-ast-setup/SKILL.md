@@ -15,7 +15,11 @@ description: 为 React 或 Next.js 项目安装和接入 i18n-ast，配置源码
 
 ## 需要在线词库时
 
-使用有持久化目录的 Node 服务，所有词库命令统一追加 `--sqlite`。确保 CLI 和服务使用相同的 I18N_DATA_DIR。服务端调用 `getTranslations()`，仅将语言和 messages 传给 Provider。动态渲染时读取最新发布版。禁止在客户端引入 `@marvin-season/i18n-ast/server`。
+使用有持久化目录的 Node 服务。确保 CLI 和服务使用相同的工作目录、`I18N_DATA_DIR` 和显式指定的 `I18N_DB`、`I18N_LOCALES`。语种配置独立于词条同步。
+
+1. SQLite 首次建库为空。不要生成种子文件、配置种子路径或复制示例数据。将 `i18n:sync` 设为 `i18n-ast scan --sqlite`，将 `i18n:check` 设为 `i18n-ast check --sqlite`。自定义源码目录时两条命令都加相同的 `--src`。
+2. 新库首次启动前运行 `pnpm i18n:sync`，再运行 `pnpm i18n:check`。已有库先检查扫描范围和待归档项，确认后同步。同步保留同一 ID 的草稿和发布历史，无法从源码恢复丢失的译文。缺译时回退原文。
+3. 服务端按请求调用 `getTranslations()` 读取最新发布版，传递 `initialLocale` 和 `messages` 给 TranslationProvider。禁止在客户端引入 `@marvin-season/i18n-ast/server`。需要导出或明确授权发布时，使用 `export --sqlite` 或 `publish --sqlite`，沿用相同的源码范围。
 
 按需求在宿主已鉴权的服务端调用 `catalogPage`、`previewPublication`、`executeCatalogAction`，或在已有权限检查后调用 `catalogHandlers.GET/POST`。沿用读取时的 editVersion，冲突时保留草稿并重新读取。不要自动创建公开管理接口、示例页、后台 UI 或填充演示数据。
 
