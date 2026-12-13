@@ -8,6 +8,7 @@ import {
 } from "./page-locales.ts";
 import catalog from "../i18n/generated/messages.json";
 import { getTranslations } from "@marvin-season/i18n-ast/server";
+import { withSiteCopy } from "../site-copy.ts";
 
 export type DemoProps = { revision: number; localeOptions: LocaleOptions };
 
@@ -23,7 +24,7 @@ export default async function renderDemoPage(
     <TranslationProvider
       key={`${revision}:${initialLocale}:${Object.keys(localeOptions).join(",")}`}
       initialLocale={initialLocale}
-      messages={messages}
+      messages={withSiteCopy(messages)}
     >
       <App revision={revision} localeOptions={localeOptions} />
     </TranslationProvider>

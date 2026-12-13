@@ -10,17 +10,13 @@ import { CatalogRequest } from "../admin/request.ts";
 import { openCatalog } from "./catalog.ts";
 import { queryPage } from "./query.ts";
 import "../styles.css";
-import Landing from "./Landing.tsx";
+import { withSiteCopy } from "../site-copy.ts";
 
 declare const __SOURCES__: [string, ExtractedMessage][];
 const root = createRoot(document.getElementById("root")!);
 
 async function start() {
-  const path = new URLSearchParams(location.search).get("page");
-  if (!path || path === "/") {
-    root.render(<Landing />);
-    return;
-  }
+  const path = new URLSearchParams(location.search).get("page") || "/zh";
   const sources = new Map(__SOURCES__);
   const store = await openCatalog(
     "i18n-ast:" + new URL(".", location.href).pathname,
@@ -37,13 +33,12 @@ async function start() {
     );
     return;
   }
-  const [, code, , example] = path.split("/");
+  const [, code, , example] = (path === "/" ? "/zh" : path).split("/");
   if (!Object.hasOwn(view.locales, code)) {
     location.replace("?page=/zh");
     return;
   }
   document.documentElement.lang = code;
-  document.title = "国际化演示";
   const Page =
     example === "cart" ? Cart : example === "meeting" ? Meeting : App;
   const messages = Object.fromEntries(
@@ -55,12 +50,17 @@ async function start() {
     ]),
   );
   root.render(
-    <TranslationProvider initialLocale={code} messages={messages}>
-      <Page
-        revision={view.revision?.version ?? 0}
-        localeOptions={view.locales}
-      />
-    </TranslationProvider>,
+    <CatalogRequest.Provider value={store.request}>
+      <TranslationProvider
+        initialLocale={code}
+        messages={withSiteCopy(messages)}
+      >
+        <Page
+          revision={view.revision?.version ?? 0}
+          localeOptions={view.locales}
+        />
+      </TranslationProvider>
+    </CatalogRequest.Provider>,
   );
 }
 start().catch((error) => {

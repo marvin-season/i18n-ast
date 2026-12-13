@@ -12,7 +12,10 @@ import {
   X,
 } from "lucide-react";
 import PublishDialog from "./PublishDialog.tsx";
-import { publicationChanges, type Preview } from "@marvin-season/i18n-ast/admin";
+import {
+  publicationChanges,
+  type Preview,
+} from "@marvin-season/i18n-ast/admin";
 import { defaultLocale } from "@marvin-season/i18n-ast/admin";
 import LocaleForm from "./LocaleForm.tsx";
 import Link from "../navigation.ts";
@@ -55,7 +58,17 @@ function translationStatus(
   return { state: "missing", text: "待翻译" };
 }
 
-export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
+export default function CatalogAdmin({
+  initial,
+  embedded = false,
+  initialLocale = "",
+}: {
+  initial: CatalogView;
+  embedded?: boolean;
+  initialLocale?: string;
+}) {
+  const Container = embedded ? "section" : "main";
+  const Heading = embedded ? "h2" : "h1";
   const request = useContext(CatalogRequest);
   const [catalog, setCatalog] = useState(initial);
   const [query, setQuery] = useState("");
@@ -99,7 +112,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
     return () => window.clearTimeout(timer);
   }, [notice]);
   const [addingLocale, setAddingLocale] = useState(false);
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(initialLocale);
   const targets = Object.keys(catalog.locales).filter(
     (code) => code !== defaultLocale,
   );
@@ -213,6 +226,15 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
       const next: CatalogView = await response.json();
       setCatalog(next);
       setLoaded(url);
+      if (
+        embedded &&
+        (command?.action === "addLocale" ||
+          command?.action === "release" ||
+          (command?.action === "publish" &&
+            next.revision?.version !== revision?.version))
+      ) {
+        window.location.reload();
+      }
       setPublishing(undefined);
       if (command?.action === "addLocale") {
         setSelected(Intl.getCanonicalLocales(command.draft.code)[0]);
@@ -244,18 +266,23 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
   }
 
   return (
-    <main lang="zh" className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
+    <Container
+      lang="zh"
+      className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10"
+    >
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5 sm:pb-6">
         <div>
-          <Link
-            href="/"
-            className="text-sm font-medium text-accent underline-offset-4 hover:underline inline-flex items-center gap-1.5"
-          >
-            <ArrowLeft size={16} />
-            返回演示
-          </Link>
+          {!embedded && (
+            <Link
+              href="/"
+              className="text-sm font-medium text-accent underline-offset-4 hover:underline inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft size={16} />
+              返回演示
+            </Link>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="text-2xl font-semibold">词库管理</h1>
+            <Heading className="text-2xl font-semibold">词库管理</Heading>
             <p className="text-sm text-muted tabular-nums rounded-full border border-line bg-white px-2.5 py-1">
               已发布 v{revision?.version ?? 0}
             </p>
@@ -722,6 +749,6 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
           />
         )}
       </div>
-    </main>
+    </Container>
   );
 }
