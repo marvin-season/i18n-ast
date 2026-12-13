@@ -76,7 +76,7 @@ async function html(host: string, path: string, locale = "") {
     .replaceAll("<!-- -->", "");
 }
 try {
-  execFileSync("pnpm", ["i18n:sync"], { env, stdio: "inherit" });
+  execFileSync("npm", ["run", "i18n:sync"], { env, stdio: "inherit" });
   const first = await start();
   const synced = await request(first);
   assert.equal(synced.revision, undefined);

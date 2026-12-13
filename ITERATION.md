@@ -4,7 +4,9 @@
 
 ## 实现记录
 
-以下 10 项保留迭代前的问题描述与验收要求。实现已接入 pnpm 工作区，详见 [国际化包使用示例](packages/i18n-ast/README.md) 和 [应用与部署验收](README.md#迭代功能)。回归入口为 `pnpm test`、`pnpm test:deployment` 和 `pnpm i18n:benchmark`。
+以下 10 项保留迭代前的问题描述与验收要求。实现已接入 pnpm 工作区，详见 [国际化包使用示例](packages/i18n-ast/README.md) 和 [应用与部署验收](README.md#迭代功能)。
+
+工作区回归使用 `pnpm test`，性能测试使用 `pnpm i18n:benchmark`。已有生产构建可直接运行 `pnpm test:deployment`。发布 SDK 前运行 [`pnpm test:package`](README.md#发布前验证)，在工作区外安装打包后的 SDK，重新构建示例并执行部署验收。
 
 ## 当前词库流程
 

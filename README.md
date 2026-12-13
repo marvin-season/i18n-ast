@@ -2,8 +2,19 @@
 
 [i18n-ast 接入指南](packages/i18n-ast/README.md) 包含安装、Skill、React 渲染、Next.js 配置和可选的服务端词库 API。
 
-- `packages/i18n-ast` 是独立发布的国际化包。工作区安装时自动编译，修改后可用 `pnpm lib:build` 重建，`pnpm lib:pack` 生成 npm 安装包。
+## 项目结构
+
+- `packages/i18n-ast` 是独立发布的国际化包。运行 `pnpm lib:build` 可重新编译 SDK，`pnpm lib:pack` 会在该目录生成可供其他项目安装的 `.tgz` 文件。
 - 根项目通过 `workspace:*` 使用公开入口。`src` 是 Next.js 示例应用，包含业务页面、管理界面和 API 路由。安装包不包含这些页面、路由或 `catalog` 演示数据。示例管理接口没有鉴权，仅供本地演示。
+- `tests/sdk` 存放 SDK 公开接口测试和基准脚本。`tests` 下的其他文件验证示例集成、部署和 npm 安装包。启动示例无需复制测试文件。
+
+工作区在安装依赖和执行 `pnpm dev`、`pnpm build`、`pnpm test` 前自动编译 SDK。第三方项目安装 npm 包后直接使用包内的编译产物，无需复制根项目的 `postinstall`、`predev`、`prebuild` 和 `pretest` 脚本。
+
+## 发布前验证
+
+运行 `pnpm test:package`。脚本用 `npm pack` 打包 SDK，在工作区外复制示例和必要配置，将 `workspace:*` 替换为本地 `.tgz`，再用 npm 独立安装依赖。临时项目不包含 SDK 源码、工作区编译钩子、本地数据库或预生成译文。
+
+验收会重新扫描源码、导出资源、执行 Next.js 生产构建，并验证中英文服务端渲染、发布、重启、多实例读取与版本恢复。首次导出时空词库会提示缺少译文。命令结束后自动清理临时目录，不会发布到 npm。
 
 下文介绍示例站的使用。另见 [设计与原理](DESIGN.md) 和 [开发迭代](ITERATION.md)。
 
