@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link, { usePathname, pageHref } from "./navigation.ts";
 import { House, ShoppingCart, CalendarClock } from "lucide-react";
 import { Trans, useTranslation } from "@marvin-season/i18n-ast";
 
@@ -38,11 +37,11 @@ export default function DemoHeader({
             value={language}
             onChange={(event) => {
               const url = new URL(window.location.href);
-              url.pathname = url.pathname.replace(
+              const nextPath = path.replace(
                 /^\/[^/]+/,
                 "/" + event.target.value,
               );
-              window.location.assign(url);
+              window.location.assign(pageHref(nextPath, url));
             }}
             className="rounded-lg border border-line bg-white px-3 py-2 min-h-10 font-medium max-w-[45vw]"
           >
@@ -96,7 +95,7 @@ export default function DemoHeader({
         {home && localeOptions.en && (
           <a
             className={linkCls + " ml-auto"}
-            href={"/" + alternate}
+            href={pageHref("/" + alternate)}
             hrefLang={alternate}
           >
             {localeOptions[alternate].label}

@@ -1,5 +1,6 @@
 import type { Candidate } from "@marvin-season/i18n-ast/admin";
-import { useRef, useState, useEffect } from "react";
+import { useContext, useRef, useState, useEffect } from "react";
+import { CatalogRequest } from "./request.ts";
 import { Copy, Archive, ArchiveRestore, Trash2, Save } from "lucide-react";
 import AdminDialog, { dirty } from "./AdminDialog.tsx";
 import type { Message } from "@marvin-season/i18n-ast/catalog";
@@ -45,10 +46,11 @@ export default function MessageEditor({
   const id = selection.id;
   const textRef = useRef<HTMLTextAreaElement>(null);
   const [suggestions, setSuggestions] = useState<Candidate[]>([]);
+  const request = useContext(CatalogRequest);
   useEffect(() => {
     if (!id || removed || draft.translations[locale]) return;
     const controller = new AbortController();
-    fetch("/api/catalog?" + new URLSearchParams({ candidates: id, locale }), {
+    request("/api/catalog?" + new URLSearchParams({ candidates: id, locale }), {
       signal: controller.signal,
       cache: "no-store",
     })
@@ -56,7 +58,7 @@ export default function MessageEditor({
       .then(setSuggestions)
       .catch(() => {});
     return () => controller.abort();
-  }, [id, locale, removed, draft]);
+  }, [id, locale, removed, draft, request]);
 
   return (
     <AdminDialog

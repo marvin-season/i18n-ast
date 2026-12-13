@@ -1,7 +1,7 @@
 "use client";
 
 import DemoHeader from "./DemoHeader.tsx";
-import Link from "next/link";
+import Link from "./navigation.ts";
 
 import { useState } from "react";
 import { msg, Trans, useTranslation } from "@marvin-season/i18n-ast";

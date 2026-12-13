@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import {
   messageId,
@@ -163,7 +162,18 @@ export function publishCatalog(catalog: Catalog): Catalog {
     }
   }
   const previous = catalog.revisions.at(-1)?.translations ?? {};
-  if (isDeepStrictEqual(previous, translations)) return catalog;
+  if (
+    Object.keys(previous).length === Object.keys(translations).length &&
+    Object.entries(translations).every(([code, table]) => {
+      const old = previous[code];
+      return (
+        old &&
+        Object.keys(old).length === Object.keys(table).length &&
+        Object.entries(table).every(([id, text]) => old[id] === text)
+      );
+    })
+  )
+    return catalog;
   const revision = { version: catalog.revisions.length + 1, translations };
   return { ...catalog, revisions: [...catalog.revisions, revision] };
 }

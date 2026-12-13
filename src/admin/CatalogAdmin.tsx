@@ -15,8 +15,9 @@ import PublishDialog from "./PublishDialog.tsx";
 import { publicationChanges, type Preview } from "@marvin-season/i18n-ast/admin";
 import { defaultLocale } from "@marvin-season/i18n-ast/admin";
 import LocaleForm from "./LocaleForm.tsx";
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import Link from "../navigation.ts";
+import { useContext, useEffect, useRef, useState } from "react";
+import { CatalogRequest } from "./request.ts";
 import type { Message } from "@marvin-season/i18n-ast/catalog";
 import type { CatalogAction, CatalogView } from "@marvin-season/i18n-ast/admin";
 import MessageEditor, { type EditorSelection } from "./MessageEditor.tsx";
@@ -55,6 +56,7 @@ function translationStatus(
 }
 
 export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
+  const request = useContext(CatalogRequest);
   const [catalog, setCatalog] = useState(initial);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -75,7 +77,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
     setError("");
     setNotice("");
     try {
-      const response = await fetch(
+      const response = await request(
         "/api/catalog?preview=1" + (target ? "&target=" + target : ""),
         { cache: "no-store" },
       );
@@ -135,7 +137,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
     const timer = setTimeout(
       async () => {
         try {
-          const res = await fetch(url, {
+          const res = await request(url, {
             cache: "no-store",
             signal: controller.signal,
           });
@@ -156,7 +158,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [loading, url, query]);
+  }, [loading, url, query, request]);
 
   function goToPage(nextPage: number, focusTable = true) {
     setPage(nextPage);
@@ -170,7 +172,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
     setNotice("");
     setError("");
     try {
-      const response = await fetch(
+      const response = await request(
         url,
         command
           ? {
@@ -184,7 +186,7 @@ export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
           : { cache: "no-store" },
       );
       if (response.status === 409 || (editor && response.status === 410)) {
-        const latest = await fetch(
+        const latest = await request(
           editor?.id ? url + "&editing=" + encodeURIComponent(editor.id) : url,
           { cache: "no-store" },
         );

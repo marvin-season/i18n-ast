@@ -4,6 +4,19 @@
 
 [接入自己的项目](packages/i18n-ast/README.md) · [实现与数据流](DESIGN.md) · [回归与发布验收](ITERATION.md)
 
+## GitHub Pages 静态示例
+
+安装依赖后，在项目根目录选择构建适配器。默认的 `pnpm build` 使用 Next.js 和 SQLite。`idb` 使用 Vite 生成纯静态站点，无需部署 API。
+
+```sh
+I18N_ADAPTER=idb pnpm build
+pnpm exec vite preview --outDir out
+```
+
+将 `out/` 目录的内容作为 GitHub Pages 发布产物。使用相对资源路径和 `?page=/admin` 等查询参数，支持仓库子目录和刷新。配置仅作用于示例构建，`pnpm dev` 和 CLI 仍使用 SQLite。
+
+构建会扫描源码并读取 `catalog/locales.json`，不包含 SQLite 中的译文。首次访问从原文开始，更新站点时按词条 ID 合并引用并保留本地编辑。每位访客的译文、添加的语种和版本历史只保存在当前浏览器的 IndexedDB 中。发布后重新进入演示页即可查看。清除站点数据会丢失本地词库。
+
 ## 运行示例
 
 使用 Node.js 22.18+ 的 22.x 或 24.11+，以及仓库指定的 pnpm 10.11.0。

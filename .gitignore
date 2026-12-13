@@ -25,6 +25,7 @@ dist-ssr
 
 # Next.js and local i18n data
 .next/
+/out/
 next-env.d.ts
 *.tsbuildinfo
 /data/
