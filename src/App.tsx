@@ -4,28 +4,28 @@ import DemoHeader from "./DemoHeader.tsx";
 import Link from "next/link";
 
 import { useState } from "react";
-import { Trans, useTranslation } from "@marvin-season/i18n-ast";
+import { msg, Trans, useTranslation } from "@marvin-season/i18n-ast";
 import type { LocaleOptions } from "@marvin-season/i18n-ast/admin";
+import orders from "./orders.json";
 
-const sampleOrders = [
-  { id: "A-1042", date: "2026-01-12", total: 1280.5, shipped: true },
-  { id: "A-1043", date: "2026-01-15", total: 89, shipped: false },
-];
+const menuLabel = msg("订单", { meaning: "导航菜单" });
+const productLabel = msg("订单", { meaning: "商品列表" });
+const orderCount = msg("共 {{count}} 笔订单");
 
 export default function App({
-  revision: version,
+  revision,
   localeOptions,
 }: {
   revision: number;
   localeOptions: LocaleOptions;
 }) {
-  const { language } = useTranslation();
+  const { language, t } = useTranslation();
   const [count, setCount] = useState(0);
   const name = <Trans>张三</Trans>;
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
-      <DemoHeader revision={version} localeOptions={localeOptions} />
+      <DemoHeader revision={revision} localeOptions={localeOptions} />
       <section className="mt-6 grid gap-8 rounded-2xl border border-line bg-white px-5 py-8 shadow-xs sm:mt-10 sm:px-9 sm:py-12 md:grid-cols-[minmax(0,1fr)_minmax(13rem,28%)] md:items-end">
         <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl [overflow-wrap:anywhere] leading-[1.12] text-balance lg:text-6xl">
           <Trans>
@@ -67,7 +67,7 @@ export default function App({
             <Trans>导航菜单</Trans>
           </p>
           <p className="mt-1 font-medium text-base [overflow-wrap:anywhere]">
-            <Trans meaning="导航菜单">订单</Trans>
+            {t(menuLabel)}
           </p>
         </div>
         <div className="min-w-0 border-t border-line px-5 py-4 sm:border-t-0 sm:border-l sm:px-6 sm:py-5">
@@ -75,7 +75,7 @@ export default function App({
             <Trans>商品列表</Trans>
           </p>
           <p className="mt-1 font-medium text-base [overflow-wrap:anywhere]">
-            <Trans meaning="商品列表">订单</Trans>
+            {t(productLabel)}
           </p>
         </div>
       </section>
@@ -138,7 +138,7 @@ function DemoExamples({ locale }: { locale: string }) {
       <div className="min-w-0 overflow-x-auto rounded-xl border border-line bg-white">
         <table className="w-full text-left text-sm">
           <caption className="px-5 py-4 text-left text-base font-semibold sm:px-6 sm:pt-5">
-            <Trans>订单记录示例</Trans>
+            <Trans>订单记录示例</Trans> · {t(orderCount, { count: orders.length })}
           </caption>
           <thead className="border-y border-line bg-paper text-muted">
             <tr>
@@ -157,25 +157,25 @@ function DemoExamples({ locale }: { locale: string }) {
             </tr>
           </thead>
           <tbody>
-            {sampleOrders.map(({ id, date, total, shipped }) => (
-              <tr key={id} className="not-first:border-t border-line">
+            {orders.map((order) => (
+              <tr key={order.id} className="not-first:border-t border-line">
                 <th scope="row" className="py-3 pr-2 pl-5 font-medium sm:pl-6">
-                  {id}
+                  {order.id}
                 </th>
                 <td className="px-2 py-3 text-muted">
-                  <time dateTime={date}>
-                    {dateFormat.format(new Date(date))}
+                  <time dateTime={order.date}>
+                    {dateFormat.format(new Date(order.date))}
                   </time>
                 </td>
                 <td className="px-2 py-3 text-right whitespace-nowrap tabular-nums">
-                  {currencyFormat.format(total)}
+                  {currencyFormat.format(order.total)}
                 </td>
                 <td className="py-3 pr-5 pl-2 sm:pr-6">
                   <span
-                    data-shipped={shipped}
+                    data-shipped={order.shipped}
                     className="inline-block rounded-full bg-paper px-2 py-1 text-xs font-medium text-muted data-[shipped=true]:bg-emerald-50 data-[shipped=true]:text-emerald-800"
                   >
-                    {shipped ? <Trans>已发货</Trans> : <Trans>待发货</Trans>}
+                    {t(order.status)}
                   </span>
                 </td>
               </tr>

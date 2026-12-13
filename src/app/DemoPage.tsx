@@ -1,22 +1,22 @@
-import { cookies } from "next/headers";
 import type { ComponentType } from "react";
 import type { LocaleOptions } from "@marvin-season/i18n-ast/admin";
 import { TranslationProvider } from "@marvin-season/i18n-ast";
-import { getPageLocales } from "./page-locales.ts";
-import { defaultLocale } from "@marvin-season/i18n-ast/admin";
+import {
+  getPageLocales,
+  pageLocale,
+  type LocalePageProps,
+} from "./page-locales.ts";
 import catalog from "../i18n/generated/messages.json";
-import { localeCookieName, parseLocale } from "../i18n/locale-preference.ts";
 import { getTranslations } from "@marvin-season/i18n-ast/server";
 
 export type DemoProps = { revision: number; localeOptions: LocaleOptions };
 
-export default async function renderDemoPage(App: ComponentType<DemoProps>) {
+export default async function renderDemoPage(
+  App: ComponentType<DemoProps>,
+  { params }: LocalePageProps,
+) {
   const localeOptions = getPageLocales();
-  const initialLocale =
-    parseLocale(
-      (await cookies()).get(localeCookieName)?.value,
-      localeOptions,
-    ) ?? defaultLocale;
+  const initialLocale = await pageLocale(params);
   const { revision, messages } = getTranslations(catalog, localeOptions);
 
   return (

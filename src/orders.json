@@ -1,0 +1,23 @@
+[
+  {
+    "id": "A-1042",
+    "date": "2026-01-12",
+    "total": 1280.5,
+    "shipped": true,
+    "status": { "$msg": "已发货" }
+  },
+  {
+    "id": "A-1043",
+    "date": "2026-01-15",
+    "total": 89,
+    "shipped": false,
+    "status": { "$msg": "待发货" }
+  },
+  {
+    "id": "A-1044",
+    "date": "2026-01-16",
+    "total": 299,
+    "shipped": false,
+    "status": { "$msg": "待付款" }
+  }
+]

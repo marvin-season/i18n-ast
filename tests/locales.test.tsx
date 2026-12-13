@@ -4,12 +4,12 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GET, POST } from "../src/app/api/catalog/route.ts";
-import HomePage from "../src/app/page.tsx";
-import CartPage from "../src/app/examples/cart/page.tsx";
-import MeetingPage from "../src/app/examples/meeting/page.tsx";
+import HomePage from "../src/app/[locale]/page.tsx";
+import CartPage from "../src/app/[locale]/examples/cart/page.tsx";
+import MeetingPage from "../src/app/[locale]/examples/meeting/page.tsx";
 import AdminPage from "../src/app/admin/page.tsx";
 import CatalogAdmin from "../src/admin/CatalogAdmin.tsx";
-import RootLayout from "../src/app/layout.tsx";
+import RootLayout from "../src/app/[locale]/layout.tsx";
 import type { CatalogAction, CatalogView } from "@marvin-season/i18n-ast/admin";
 import { messageId } from "@marvin-season/i18n-ast/core";
 import {
@@ -20,10 +20,7 @@ import {
 import { mergeExtraction } from "@marvin-season/i18n-ast/catalog";
 import { scanSources } from "@marvin-season/i18n-ast/extract";
 
-let language = "ko";
-vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => ({ value: language }) }),
-}));
+const props = (locale: string) => ({ params: Promise.resolve({ locale }) });
 vi.mock("../src/i18n/generated/messages.json", () => ({
   default: { pinned: false, revision: 0, messages: { zh: {} } },
 }));
@@ -37,7 +34,6 @@ const initial = {
   ja: { label: "日本語" },
 };
 beforeEach(() => {
-  language = "ko";
   directory = mkdtempSync(join(tmpdir(), "i18n-locales-"));
   path = join(directory, "locales.json");
   writeFileSync(path, JSON.stringify(initial));
@@ -64,8 +60,13 @@ async function send(command: CatalogAction, status = 200) {
   expect(response.status).toBe(status);
   return (await response.json()) as CatalogView;
 }
-async function home() {
-  return renderToStaticMarkup(await RootLayout({ children: await HomePage() }));
+async function home(locale = "ko") {
+  return renderToStaticMarkup(
+    await RootLayout({
+      ...props(locale),
+      children: await HomePage(props(locale)),
+    }),
+  );
 }
 const korean = { code: "ko", label: "한국어", formatLocale: "ko-KR" };
 function translate(source: string, locale: string, text: string) {
@@ -78,17 +79,17 @@ function translate(source: string, locale: string, text: string) {
 it("uses the selected language and formats totals and local dates across example pages", async () => {
   await translate("无线耳机", "en", "Wireless headphones");
   await send({ action: "publish" });
-  language = "en";
-  const cart = renderToStaticMarkup(await CartPage());
-  expect(cart).toContain('href="/examples/meeting"');
+
+  const cart = renderToStaticMarkup(await CartPage(props("en")));
+  expect(cart).toContain('href="/en/examples/meeting"');
   expect(cart).toContain("Wireless headphones");
   expect(cart).toContain("CN¥366.00");
-  const meeting = renderToStaticMarkup(await MeetingPage());
-  expect(meeting).toContain('href="/examples/cart"');
+  const meeting = renderToStaticMarkup(await MeetingPage(props("en")));
+  expect(meeting).toContain('href="/en/examples/cart"');
   expect(meeting).toContain("Tuesday, December 15, 2026");
   expect(meeting).toContain("Wednesday, December 16, 2026");
 });
-it("uses one live configuration for the admin, SSR, cookie and published translations", async () => {
+it("uses one live configuration for the admin, SSR, routes and published translations", async () => {
   const source = "国际化演示";
   const id = messageId(source);
   const original = readCatalog().catalog.messages[id].translations;
@@ -98,7 +99,8 @@ it("uses one live configuration for the admin, SSR, cookie and published transla
       id,
       draft: { source, meaning: "", locale: "ko", text },
     });
-  expect(await home()).toContain('<html lang="zh">');
+  await expect(home()).rejects.toThrow();
+  expect(await home("zh")).toContain('<html lang="zh">');
   await send({ action: "addLocale", draft: korean });
   expect(JSON.parse(readFileSync(path, "utf8")).ko.label).toBe("한국어");
   expect(renderToStaticMarkup(AdminPage())).toContain('value="ko">한국어');
@@ -118,9 +120,12 @@ it("uses one live configuration for the admin, SSR, cookie and published transla
   expect(html).toContain('value="ko" selected="">한국어');
   expect(html).toContain("국제화 데모");
   expect(html).toContain("订单记录示例");
+  expect(html).toContain("共 3 笔订单");
+  expect(html).toContain("待付款");
   writeFileSync(path, JSON.stringify({ zh: initial.zh }));
-  expect(await home()).not.toContain('value="ko"');
-  expect(await home()).toContain('<html lang="zh">');
+  expect(await home("zh")).not.toContain('value="ko"');
+  await expect(home()).rejects.toThrow();
+  expect(await home("zh")).toContain('<html lang="zh">');
   expect(renderToStaticMarkup(AdminPage())).toContain("暂无目标语种");
   writeFileSync(
     path,

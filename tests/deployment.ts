@@ -66,9 +66,9 @@ async function request(
   assert.equal(response.status, 200, result.error);
   return result;
 }
-async function html(host: string, path: string, locale = "") {
+async function html(host: string, path: string) {
   const response = await fetch(host + path, {
-    headers: locale ? { Cookie: "i18nextLng=" + locale } : {},
+    headers: { Cookie: "i18nextLng=invalid" },
   });
   assert.equal(response.status, 200);
   return (await response.text())
@@ -91,7 +91,16 @@ try {
     synced.editVersion,
   );
   await request(first, { action: "publish" }, english.editVersion);
-  const zh = await html(first, "/");
+  for (const path of ["", "/examples/cart", "/examples/meeting"]) {
+    const res = await fetch(first + (path || "/"), { redirect: "manual" });
+    assert.equal(res.status, 307);
+    assert.equal(
+      new URL(res.headers.get("location")!, first).pathname,
+      "/zh" + path,
+    );
+  }
+  assert.equal((await fetch(first + "/it")).status, 404);
+  const zh = await html(first, "/zh");
   const en = await html(first, "/en");
   for (const page of [zh, en]) {
     assert.match(page, /hreflang="zh"/i);
@@ -103,7 +112,7 @@ try {
   assert.match(zh, /href="\/en"/);
   assert.match(en, /<html lang="en">/);
   assert.match(en, /<title>Internationalization demo<\/title>/);
-  assert.match(en, /href="\/"/);
+  assert.match(en, /href="\/zh"/);
   assert.match(en, /Shipped/);
   console.log("SSR zh + en OK");
   const initial = await request(first);
@@ -132,8 +141,10 @@ try {
     const page = await request(host);
     assert.equal(page.messages[id].translations.it, "Bozza italiana");
     assert.equal(page.revision.version, published.revision.version);
-    for (const path of ["/", "/examples/cart", "/examples/meeting"]) {
-      const body = await html(host, path, "it");
+    for (const path of ["/it", "/it/examples/cart", "/it/examples/meeting"]) {
+      const body = await html(host, path);
+      assert.ok(body.includes('lang="it"'));
+      assert.ok(body.includes('href="/it/examples/cart"'));
       assert.match(body, /Italiano/);
       assert.match(body, /Demo italiana/);
       assert.doesNotMatch(body, /Bozza italiana/);
@@ -146,7 +157,7 @@ try {
     saved.editVersion,
   );
   assert.equal(restored.revision.version, published.revision.version + 1);
-  const body = await html(hosts[1], "/", "it");
+  const body = await html(hosts[1], "/it");
   assert.doesNotMatch(body, /Demo italiana/);
   assert.ok(body.includes("v" + restored.revision.version));
   console.log("restart + two instances + restore OK");

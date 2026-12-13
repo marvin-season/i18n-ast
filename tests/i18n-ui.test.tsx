@@ -4,14 +4,12 @@ import { Trans as Text, useTranslation } from "@marvin-season/i18n-ast";
 import { publicationChanges } from "@marvin-season/i18n-ast/admin";
 import CatalogAdmin from "../src/admin/CatalogAdmin.tsx";
 import MessageEditor from "../src/admin/MessageEditor.tsx";
-import RootLayout from "../src/app/layout.tsx";
+import RootLayout from "../src/app/[locale]/layout.tsx";
 import { TranslationProvider } from "@marvin-season/i18n-ast";
 import { messageId } from "@marvin-season/i18n-ast/core";
 
-const { cookies } = vi.hoisted(() => ({ cookies: vi.fn() }));
-vi.mock("next/headers", () => ({ cookies }));
-vi.mock("../src/app/page-locales.ts", () => ({
-  getPageLocales: () => locales,
+vi.mock("@marvin-season/i18n-ast/server", () => ({
+  readLocales: () => locales,
 }));
 
 const locales = {
@@ -168,9 +166,9 @@ describe("language preference", () => {
   ] as const)(
     "renders %s on the first response",
     async (locale, label, option) => {
-      cookies.mockResolvedValue({ get: () => ({ value: locale }) });
       const html = renderToStaticMarkup(
         await RootLayout({
+          params: Promise.resolve({ locale }),
           children: (
             <TranslationProvider initialLocale={locale} messages={messages}>
               <LanguageSelector />
@@ -187,20 +185,11 @@ describe("language preference", () => {
     },
   );
 
-  it.each([undefined, "fr"])(
-    "defaults to Chinese when the locale cookie is %s",
-    async (value) => {
-      cookies.mockResolvedValue({
-        get: () => (value === undefined ? undefined : { value }),
-      });
-      const html = renderToStaticMarkup(
-        await RootLayout({ children: <p>首页</p> }),
-      );
-
-      expect(html).toContain('<html lang="zh">');
-      expect(html).not.toContain("<script");
-    },
-  );
+  it("rejects an unknown locale", async () => {
+    await expect(
+      RootLayout({ params: Promise.resolve({ locale: "fr" }), children: null }),
+    ).rejects.toThrow();
+  });
 });
 
 describe("catalog layout", () => {
