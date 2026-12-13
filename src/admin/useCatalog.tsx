@@ -8,7 +8,7 @@ import {
 import { defaultLocale } from "@marvin-season/i18n-ast/admin";
 import LocaleForm from "./LocaleForm.tsx";
 
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { CatalogRequest } from "./request.ts";
 
 import type { CatalogAction, CatalogView } from "@marvin-season/i18n-ast/admin";
@@ -16,8 +16,8 @@ import MessageEditor, { type EditorSelection } from "./MessageEditor.tsx";
 export type Filter = "all" | "missing" | "translated" | "pending" | "archived";
 export function useCatalog(
   initial: CatalogView,
-  initialLocale = "",
-  onPublication?: (next: CatalogView) => void,
+  initialLocale: string,
+  onPublication: () => void,
   scope = "",
 ) {
   const t = useAdminText();
@@ -26,7 +26,7 @@ export function useCatalog(
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const pageSize = 10;
   const [editor, setEditor] = useState<
     EditorSelection & { locale: string; label: string }
   >();
@@ -34,7 +34,6 @@ export function useCatalog(
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const tableRef = useRef<HTMLTableElement>(null);
 
   const [publishing, setPublishing] = useState<Preview>();
   async function showPreview(target?: number) {
@@ -64,28 +63,24 @@ export function useCatalog(
     return () => window.clearTimeout(timer);
   }, [notice]);
   const [addingLocale, setAddingLocale] = useState(false);
-  const [selected, setSelected] = useState(initialLocale);
+  const [selected, setSelected] = useState("");
   const targets = Object.keys(catalog.locales).filter(
     (code) => code !== defaultLocale,
   );
-  const choice = onPublication ? initialLocale : selected;
+  const choice = selected || initialLocale;
   const locale = targets.includes(choice) ? choice : targets[0];
   const label = catalog.locales[locale]?.label;
   const messages = Object.entries(catalog.messages);
   const revision = catalog.revision;
   const paging = catalog.paging;
   const active = messages.filter(([, m]) => !m.archived);
-  const filled =
-    paging?.filled ?? active.filter(([, m]) => m.translations[locale]).length;
   const hasFilters = Boolean(query.trim()) || filter !== "all";
   const total = paging?.total ?? active.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const currentPage = paging?.page ?? page;
-  const startIndex = (currentPage - 1) * pageSize;
   const pageRows = paging
     ? paging.ids.map((id) => [id, catalog.messages[id]] as const)
-    : active.slice(startIndex, startIndex + pageSize);
-  const endIndex = startIndex + pageRows.length;
+    : active;
   const url =
     "/api/catalog?" +
     new URLSearchParams({
@@ -95,7 +90,7 @@ export function useCatalog(
       page: String(scope ? 1 : page),
       size: String(scope ? 50 : pageSize),
     });
-  const [loaded, setLoaded] = useState(!onPublication ? url : "");
+  const [loaded, setLoaded] = useState(initial.paging ? url : "");
   const loading = url !== loaded;
   useEffect(() => {
     if (!loading) return;
@@ -126,12 +121,6 @@ export function useCatalog(
       controller.abort();
     };
   }, [loading, url, query, request, t]);
-
-  function goToPage(nextPage: number, focusTable = true) {
-    setPage(nextPage);
-    if (focusTable) tableRef.current?.focus({ preventScroll: true });
-    tableRef.current?.scrollIntoView({ block: "start" });
-  }
 
   async function update(command?: CatalogAction, title = t(msg("已刷新词库"))) {
     if (busy) return;
@@ -183,13 +172,12 @@ export function useCatalog(
       setCatalog(next);
       setLoaded(url);
       if (
-        onPublication &&
-        (command?.action === "addLocale" ||
-          command?.action === "release" ||
-          (command?.action === "publish" &&
-            next.revision?.version !== revision?.version))
+        command?.action === "addLocale" ||
+        command?.action === "release" ||
+        (command?.action === "publish" &&
+          next.revision?.version !== revision?.version)
       ) {
-        onPublication(next);
+        onPublication();
       }
       setPublishing(undefined);
       if (command?.action === "addLocale") {
@@ -223,7 +211,6 @@ export function useCatalog(
 
   const dialogs = (
     <>
-      {" "}
       {publishing && (
         <PublishDialog
           data={publishing}
@@ -307,7 +294,7 @@ export function useCatalog(
                   text: draft.translations[editor.locale] ?? "",
                 },
               },
-              t(msg("已保存草稿")) + " · " + label,
+              t(msg("已保存草稿")) + " · " + editor.label,
             )
           }
           onManage={(id, action) =>
@@ -325,40 +312,26 @@ export function useCatalog(
     </>
   );
   return {
-    publishing,
-    setError,
-    setNotice,
-    active,
     query,
     setQuery,
     filter,
     setFilter,
     setPage,
-    pageSize,
-    setPageSize,
-    editor,
     busy,
-    tableRef,
     showPreview,
     count,
-    addingLocale,
     setAddingLocale,
     setSelected,
     targets,
     locale,
     label,
     revision,
-    paging,
-    filled,
     hasFilters,
     total,
     pageCount,
     currentPage,
-    startIndex,
     pageRows,
-    endIndex,
     loading,
-    goToPage,
     update,
     edit,
     dialogs,

@@ -6,7 +6,7 @@
 
 ## GitHub Pages 静态示例
 
-[官网](https://marvin-season.github.io/i18n-ast/) · [在线演示](https://marvin-season.github.io/i18n-ast/?page=/zh) · [免登录词库管理](https://marvin-season.github.io/i18n-ast/?page=/admin)
+[官网](https://marvin-season.github.io/i18n-ast/) · [翻译工作台](https://marvin-season.github.io/i18n-ast/?page=/zh#catalog)
 
 推送到 `master` 后，GitHub Actions 自动运行测试、构建静态站点并部署到 Pages。也可以在 Actions 中手动运行 GitHub Pages 工作流。
 
@@ -17,9 +17,9 @@ I18N_ADAPTER=idb pnpm build
 pnpm exec vite preview --outDir out
 ```
 
-将 `out/` 目录的内容作为 GitHub Pages 发布产物。使用相对资源路径和 `?page=/admin` 等查询参数，支持仓库子目录和刷新。配置仅作用于示例构建，`pnpm dev` 和 CLI 仍使用 SQLite。
+将 `out/` 目录的内容作为 GitHub Pages 发布产物。使用相对资源路径和 `?page=/en` 等查询参数，支持仓库子目录和刷新。配置仅作用于示例构建，`pnpm dev` 和 CLI 仍使用 SQLite。
 
-构建会扫描源码并读取 `catalog/locales.json`，不包含 SQLite 中的译文。首次访问从原文开始，更新站点时按词条 ID 合并引用并保留本地编辑。每位访客的译文、添加的语种和版本历史只保存在当前浏览器的 IndexedDB 中。发布后重新进入演示页即可查看。清除站点数据会丢失本地词库。
+构建会扫描源码并读取 `catalog/locales.json`。首次访问使用内置文案，更新站点时按词条 ID 合并引用并保留本地编辑。每位访客的草稿、新增语种和发布历史保存在当前浏览器的 IndexedDB 中。发布后当前页面立即读取新版本。清除站点数据会移除本地编辑。
 
 ## 运行示例
 
@@ -32,20 +32,15 @@ pnpm i18n-setup
 
 安装时编译 SDK。第二条命令先同步源码到 SQLite，再导出资源并启动 Next.js。后续可直接执行 `pnpm dev`。默认访问 [中文首页](http://127.0.0.1:3000/zh)。
 
-| 页面 | 示例地址 | 可以验证的内容 |
-| --- | --- | --- |
-| 首页 | `/zh`、`/en` | 富文本、变量、语义区分、JSON 订单状态 |
-| 购物车 | `/en/examples/cart` | 商品、数量和货币格式 |
-| 会议 | `/zh/examples/meeting` | 日期和时区 |
-| 词库 | `/admin` | 新增语种、编辑、发布、恢复版本 |
+打开首页即可切换语言、查看标题的源码和渲染结果。翻译工作台位于同一页的 `#catalog`，支持编辑、新增语种、发布和恢复历史版本。
 
-首段路径决定示例页语言。下拉框替换这一段并重新加载页面，保留查询参数和锚点。导航链接沿用当前语种。直接访问 `/`、`/examples/cart`、`/examples/meeting` 会临时跳转到对应的中文地址。未知语种返回 404。管理页和 `/api/catalog` 不带语种前缀，示例未配置鉴权。
+Next.js 根据地址首段渲染语言，`/` 跳转到 `/zh`，`/admin` 跳转到 `/zh#catalog`。未登记的语种返回 404。API 入口是 `/api/catalog`，示例未配置鉴权。
 
 ## 发布第一条译文
 
-1. 打开 `/admin`，选择 English，搜索“已发货”。引用应指向 [订单数据](src/orders.json)。
-2. 保存译文 `Shipped`，确认发布预览，再发布。刷新 `/en` 查看订单表。`/zh` 仍显示原文。
-3. 修改源码后执行 `pnpm i18n:sync`，再用 `pnpm i18n:check` 核对引用。缺少译文时页面回退到原文。同步不会生成译文。
+1. 在首页工作台选择 English，编辑“用原文写 React”，保存草稿。
+2. 选择“发布词库”，查看发布差异并确认。打开 English 页面，核对首页标题和右侧渲染结果。
+3. 修改 JSX 后执行 `pnpm i18n:sync`，再用 `pnpm i18n:check` 核对引用。同步不会生成译文，缺译时使用官网内置文案或原文。
 
 ## 存储与部署
 

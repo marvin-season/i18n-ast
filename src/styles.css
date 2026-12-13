@@ -28,3 +28,13 @@
     @apply opacity-50;
   }
 }
+
+.site {
+  --color-paper: #f9f7f3;
+  --color-ink: #241d30;
+  --color-muted: #62586d;
+  --color-line: #e2dce8;
+  --color-accent: #6033bb;
+  --color-accent-hover: #492592;
+  --color-accent-soft: #ede5fa;
+}

@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { LocaleOptions } from "@marvin-season/i18n-ast/admin";
+import type { CatalogView, LocaleOptions } from "@marvin-season/i18n-ast/admin";
 import { TranslationProvider } from "@marvin-season/i18n-ast";
 import {
   getPageLocales,
@@ -14,11 +14,13 @@ export type DemoProps = {
   revision: number;
   localeOptions: LocaleOptions;
   onPublication?: () => void;
+  initialCatalog?: CatalogView;
 };
 
 export default async function renderDemoPage(
   App: ComponentType<DemoProps>,
   { params }: LocalePageProps,
+  loadCatalog?: (locale: string) => CatalogView,
 ) {
   const localeOptions = getPageLocales();
   const initialLocale = await pageLocale(params);
@@ -26,11 +28,15 @@ export default async function renderDemoPage(
 
   return (
     <TranslationProvider
-      key={`${revision}:${initialLocale}:${Object.keys(localeOptions).join(",")}`}
+      key={initialLocale}
       initialLocale={initialLocale}
       messages={withSiteCopy(messages)}
     >
-      <App revision={revision} localeOptions={localeOptions} />
+      <App
+        revision={revision}
+        localeOptions={localeOptions}
+        initialCatalog={loadCatalog?.(initialLocale)}
+      />
     </TranslationProvider>
   );
 }

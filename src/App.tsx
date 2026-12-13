@@ -1,265 +1,285 @@
 "use client";
-import { AdminText } from "./admin/text.ts";
-import { useState, useEffect } from "react";
-import { Trans, msg, useTranslation } from "@marvin-season/i18n-ast";
+
+import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "@marvin-season/i18n-ast";
 import {
-  BookOpen,
+  ArrowDown,
   ArrowUpRight,
-  Copy,
-  ShoppingCart,
-  CalendarClock,
-  Receipt,
   Braces,
-  Minus,
-  Plus,
+  Check,
+  Copy,
+  FileCode2,
+  Globe2,
+  Pencil,
+  ScanLine,
+  Upload,
 } from "lucide-react";
-import { pageHref } from "./navigation.ts";
+import Link, { useRouter } from "./navigation.ts";
 import type { DemoProps } from "./app/DemoPage.tsx";
-import { CartContent } from "./app/examples/cart/Cart.tsx";
-import { MeetingContent } from "./app/examples/meeting/Meeting.tsx";
-import TypeField from "./static/TypeField.tsx";
-import Inspector from "./Inspector.tsx";
-import orders from "./orders.json";
-const menuLabel = msg("订单", { meaning: "导航菜单" });
-const productLabel = msg("订单", { meaning: "商品列表" });
-const orderCount = msg("共 {{count}} 笔订单");
+import CatalogAdmin from "./admin/CatalogAdmin.tsx";
+import { AdminText } from "./admin/text.ts";
+import { headline } from "./admin/home-scope.ts";
+
 const repo = "https://github.com/marvin-season/i18n-ast";
+const docs = repo + "/tree/master/packages/i18n-ast#readme";
 const install = "pnpm add @marvin-season/i18n-ast";
 
-export default function App(props: DemoProps) {
-  const { language, changeLanguage, t } = useTranslation();
-  const [scene, setScene] = useState("Cart.tsx");
-  const [copied, setCopied] = useState("");
-  const [code, setCode] = useState(language);
-  const active = props.localeOptions[code] ? code : language;
-  useEffect(() => {
-    if (language !== active) void changeLanguage(active);
-  }, [language, active, changeLanguage]);
-  function select(next: string) {
-    setCode(next);
-    void changeLanguage(next);
-    document.documentElement.lang = next;
-    history.replaceState(history.state, "", pageHref("/" + next));
-  }
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(install);
-      setCopied(t("已复制"));
-    } catch {
-      setCopied(t("请手动复制"));
-    }
-    setTimeout(() => setCopied(""), 2000);
-  }
-
-  const scenes = [
-    { id: "Cart.tsx", label: t("购物车"), Icon: ShoppingCart },
-    { id: "Meeting.tsx", label: t("会议时间"), Icon: CalendarClock },
-    { id: "orders.json", label: t("订单记录示例"), Icon: Receipt },
-    { id: "App.tsx", label: t("变量"), Icon: Braces },
-  ];
-  return (
-    <main className="min-h-screen bg-white text-[#172622] [overflow-wrap:anywhere]">
-      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm sm:px-8">
-        <button
-          onClick={copy}
-          title={t("复制命令")}
-          className="flex items-center gap-2 font-mono text-xs hover:text-emerald-700 sm:text-sm"
-        >
-          <span className="text-orange-600">$</span>
-          {install}
-          <Copy size={15} />
-          <span role="status">{copied}</span>
-        </button>
-        <nav className="flex gap-5">
-          <a
-            className="flex items-center gap-2"
-            href={repo + "/tree/master/packages/i18n-ast#readme"}
-          >
-            <BookOpen size={16} />
-            <Trans>文档</Trans>
-          </a>
-          <a className="flex items-center gap-1" href={repo}>
-            GitHub
-            <ArrowUpRight size={16} />
-          </a>
-        </nav>
-      </header>
-      <section className="relative isolate border-y border-black/10 bg-[#cdf65d] pt-7 pb-16 text-center md:py-10">
-        <TypeField />
-        <div className="relative mx-auto max-w-md px-3">
-          <h1 className="font-mono text-6xl font-black sm:text-[108px] sm:leading-none">
-            i18n<span className="text-orange-600">-</span>ast
-          </h1>
-          <p className="mt-4 text-xl font-semibold">
-            <Trans>用原文写 React</Trans>
-          </p>
-          <nav
-            aria-label={t("语言")}
-            className="mt-4 flex flex-wrap justify-center gap-x-2 text-sm"
-          >
-            {Object.entries(props.localeOptions).map(([key, { label }]) => (
-              <a
-                key={key}
-                href={pageHref("/" + key)}
-                lang={key}
-                hrefLang={key}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                  e.preventDefault();
-                  select(key);
-                }}
-                aria-current={key === active ? "page" : undefined}
-                className="px-3 py-2 hover:underline aria-[current=page]:bg-ink aria-[current=page]:font-bold aria-[current=page]:text-white"
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-        </div>
-      </section>
-      <div className="mx-auto grid max-w-6xl px-4 sm:px-8 lg:grid-cols-[55%_45%]">
-        <section aria-label={t("国际化演示")} className="min-w-0 py-5 lg:pr-8">
-          <nav className="flex flex-wrap gap-x-5 border-b border-line text-sm">
-            {scenes.map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                aria-pressed={scene === id}
-                onClick={() => setScene(id)}
-                className="flex items-center gap-1.5 border-b-2 border-transparent py-3 text-muted aria-pressed:border-emerald-700 aria-pressed:font-bold aria-pressed:text-emerald-800"
-              >
-                <Icon size={16} />
-                {label}
-              </button>
-            ))}
-          </nav>
-          <div className="@container" hidden={scene !== "Cart.tsx"}>
-            <CartContent {...props} />
-          </div>
-          <div className="@container" hidden={scene !== "Meeting.tsx"}>
-            <MeetingContent {...props} />
-          </div>
-          <div hidden={scene !== "orders.json"} className="overflow-x-auto">
-            <OrderTable locale={props.localeOptions[language].formatLocale} />
-          </div>
-          <div hidden={scene !== "App.tsx"}>
-            <Variables />
-          </div>
-        </section>
-        <AdminText.Provider value={t}>
-          <Inspector {...props} language={active} scene={scene} />
-        </AdminText.Provider>
-      </div>
-    </main>
-  );
+function Headline() {
+  return <Trans>用原文写 React</Trans>;
 }
-function Variables() {
-  const { t } = useTranslation();
-  const [count, setCount] = useState(1);
-  const [input, setInput] = useState("");
 
-  const name = input.trim() || <Trans>访客</Trans>;
+function InstallCommand() {
+  const { t } = useTranslation();
+  const [status, setStatus] = useState<"copied" | "failed">();
+  useEffect(() => {
+    if (!status) return;
+    const timer = window.setTimeout(() => setStatus(undefined), 2400);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
   return (
-    <div className="space-y-5 py-6">
-      <h2 className="bg-[#c5b5ff] p-6 text-3xl font-bold" aria-live="polite">
-        <Trans>欢迎回来，{name}！</Trans>
-      </h2>
+    <div className="mt-6">
       <button
-        className="text-accent underline"
-        onClick={() => setInput(t("张三"))}
+        type="button"
+        className="inline-flex max-w-full items-center gap-3 rounded-lg border border-line bg-white/60 px-3.5 py-2.5 text-left text-sm text-ink hover:border-accent hover:text-accent"
+        aria-label={t("复制命令")}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(install);
+            setStatus("copied");
+          } catch {
+            setStatus("failed");
+          }
+        }}
       >
-        <Trans>张三</Trans>
+        <span aria-hidden="true" className="font-mono text-accent">
+          $
+        </span>
+        <code className="min-w-0 text-[0.78rem] [overflow-wrap:anywhere] sm:text-sm">
+          {install}
+        </code>
+        {status === "copied" ? (
+          <Check size={15} className="shrink-0" />
+        ) : (
+          <Copy size={15} className="shrink-0 text-muted" />
+        )}
       </button>
-      <label className="grid gap-2 text-sm">
-        <Trans>显示名称</Trans>
-        <input
-          className="rounded border border-line p-3"
-          value={input}
-          maxLength={40}
-          placeholder={t("输入你的名字")}
-          onChange={(e) => setInput(e.target.value)}
-        />
-      </label>
-      <div className="flex items-center gap-4 border-y border-line py-3">
-        <button
-          className="p-2"
-          aria-label={t("减少")}
-          onClick={() => setCount(count - 1)}
-        >
-          <Minus size={18} />
-        </button>
-        <Trans>
-          当前数字：<strong>{count}</strong>
-        </Trans>
-        <button
-          className="p-2"
-          aria-label={t("增加")}
-          onClick={() => setCount(count + 1)}
-        >
-          <Plus size={18} />
-        </button>
-      </div>
-      <dl className="grid grid-cols-2 gap-2">
-        <dt>
-          <Trans>导航菜单</Trans>
-        </dt>
-        <dd>{t(menuLabel)}</dd>
-        <dt>
-          <Trans>商品列表</Trans>
-        </dt>
-        <dd>{t(productLabel)}</dd>
-      </dl>
+      <p aria-live="polite" className="mt-1 min-h-5 text-xs text-muted">
+        {status === "copied" && <Trans>已复制</Trans>}
+        {status === "failed" && <Trans>请手动复制</Trans>}
+      </p>
     </div>
   );
 }
-function OrderTable({ locale }: { locale: string }) {
-  const { t } = useTranslation();
-  const dateFormat = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  });
-  const currencyFormat = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "CNY",
-  });
+
+export default function App({
+  revision,
+  localeOptions,
+  onPublication,
+  initialCatalog,
+}: DemoProps) {
+  const { language, t } = useTranslation();
+  const router = useRouter();
+  const languages = Object.entries(localeOptions);
+  useEffect(() => {
+    if (window.location.hash === "#catalog") {
+      document.getElementById("catalog")?.scrollIntoView();
+    }
+  }, []);
 
   return (
-    <section className="mt-5">
-      <h2 className="mb-3 font-semibold">
-        {t(orderCount, { count: orders.length })}
-      </h2>
-      {orders.map((order) => (
-        <article
-          key={order.id}
-          className="mb-3 flex flex-wrap items-center justify-between gap-3 border-l-8 border-ink bg-paper p-4 font-mono"
-        >
-          <div>
-            <h3 className="font-bold">
-              <span className="sr-only">
-                <Trans>订单号</Trans>
-              </span>
-              #{order.id}
-            </h3>
-            <span className="sr-only">
-              <Trans>日期</Trans>
+    <div
+      id="top"
+      className="site min-h-dvh bg-paper text-ink [overflow-wrap:anywhere]"
+    >
+      <header className="border-b border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-5 py-3.5 sm:px-8">
+          <a href="#top" className="inline-flex items-center gap-2.5">
+            <span className="grid size-9 place-items-center rounded-lg bg-accent text-white">
+              <Braces size={21} strokeWidth={2.1} />
             </span>
-            <time className="text-sm text-muted" dateTime={order.date}>
-              {dateFormat.format(new Date(order.date))}
-            </time>
+            <span className="font-mono text-lg font-bold tracking-tight">
+              i18n-ast
+            </span>
+          </a>
+          <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium text-muted sm:gap-x-7">
+            <a
+              className="hidden hover:text-accent sm:inline-flex"
+              href="#catalog"
+            >
+              <Trans>翻译工作台</Trans>
+            </a>
+            <a className="hover:text-accent" href={docs}>
+              <Trans>文档</Trans>
+            </a>
+            <a
+              className="inline-flex items-center gap-1 hover:text-accent"
+              href={repo}
+            >
+              GitHub <ArrowUpRight size={14} />
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-5 sm:px-8">
+        <section className="grid items-center gap-8 pt-11 pb-10 sm:pt-16 sm:pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-16 lg:pt-20 lg:pb-14">
+          <div className="min-w-0">
+            <p className="mb-4 inline-flex items-center gap-2 font-mono text-xs font-medium text-accent">
+              <span
+                className="size-1.5 rounded-full bg-accent"
+                aria-hidden="true"
+              />
+              <Trans>React 国际化 SDK</Trans>
+            </p>
+            <h1 className="max-w-xl text-[clamp(3rem,6.1vw,5.25rem)] leading-[1.04] font-bold tracking-[-0.055em] text-balance">
+              <Headline />
+            </h1>
+            <p className="mt-5 max-w-[34rem] text-base leading-relaxed text-muted sm:text-lg">
+              <Trans>
+                在 JSX
+                里写原文，从源码提取词条，再编辑和发布译文。这个官网就用同一套流程维护。
+              </Trans>
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <a
+                href="#catalog"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+              >
+                <Trans>试着翻译这一页</Trans>
+                <ArrowDown size={16} />
+              </a>
+            </div>
+            <InstallCommand />
           </div>
-          <strong className="text-xl">
-            <span className="sr-only">
-              <Trans>金额</Trans>
-            </span>
-            {currencyFormat.format(order.total)}
-          </strong>
-          <span className="border-l border-dashed border-muted pl-3 text-sm">
-            <span className="sr-only">
-              <Trans>状态</Trans>
-            </span>
-            {t(order.status)}
-          </span>
-        </article>
-      ))}
-    </section>
+
+          <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_12px_32px_#25164d0c]">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#272035] px-5 py-3 text-xs text-[#e7dcfc] sm:px-6">
+              <span className="inline-flex items-center gap-2 font-mono">
+                <FileCode2 size={15} /> App.tsx
+              </span>
+              <span className="text-[#c7b5e1]">
+                <Trans>首页标题的源码</Trans>
+              </span>
+            </div>
+            <pre className="overflow-x-auto border-t border-white/10 bg-[#272035] px-5 py-6 text-[0.8rem] text-white sm:px-6 sm:text-sm">
+              <code>
+                <span className="text-[#c7aeff]">{"<Trans>"}</span>
+                {headline}
+                <span className="text-[#c7aeff]">{"</Trans>"}</span>
+              </code>
+            </pre>
+            <div className="bg-accent-soft/65 px-5 py-5 sm:px-6 sm:py-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-accent">
+                <span className="inline-flex items-center gap-1.5">
+                  <ArrowDown size={14} />
+                  <Trans>渲染结果</Trans>
+                </span>
+                <span className="font-mono">
+                  {language} · v{revision}
+                </span>
+              </div>
+              <p className="mt-3 text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
+                <Headline />
+              </p>
+            </div>
+            <nav
+              aria-label={t("页面语言")}
+              className="flex flex-wrap items-center gap-1.5 border-t border-line px-4 py-3 sm:px-5"
+            >
+              <Globe2 size={16} className="mr-1 shrink-0 text-muted" />
+              {languages.map(([code, { label }]) => (
+                <Link
+                  key={code}
+                  href={"/" + code}
+                  lang={code}
+                  hrefLang={code}
+                  aria-current={code === language ? "page" : undefined}
+                  className="rounded-md px-2 py-1.5 text-xs font-medium text-muted hover:bg-paper hover:text-accent aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </section>
+
+        <AdminText.Provider value={t}>
+          <CatalogAdmin
+            initial={
+              initialCatalog ?? {
+                locales: localeOptions,
+                messages: {},
+                editVersion: 0,
+                revision: undefined,
+              }
+            }
+            language={language}
+            onPublication={onPublication ?? (() => router.refresh())}
+          />
+        </AdminText.Provider>
+
+        <section className="border-t border-line py-10 sm:py-13">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              <Trans>接入你的项目</Trans>
+            </h2>
+            <a
+              href={docs}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+            >
+              <Trans>阅读接入指南</Trans> <ArrowUpRight size={15} />
+            </a>
+          </div>
+          <ol className="mt-6 grid gap-5 sm:grid-cols-3 sm:gap-6">
+            <li className="border-t border-line pt-4">
+              <h3 className="flex items-center gap-2 text-sm font-semibold">
+                <ScanLine size={17} className="text-accent" />
+                <Trans>提取原文</Trans>
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                <Trans>扫描 JSX 中的文案，记录每条原文的源码位置。</Trans>
+              </p>
+            </li>
+            <li className="border-t border-line pt-4">
+              <h3 className="flex items-center gap-2 text-sm font-semibold">
+                <Pencil size={17} className="text-accent" />
+                <Trans>编辑译文</Trans>
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                <Trans>按语种填写译文，保存草稿后核对发布差异。</Trans>
+              </p>
+            </li>
+            <li className="border-t border-line pt-4">
+              <h3 className="flex items-center gap-2 text-sm font-semibold">
+                <Upload size={17} className="text-accent" />
+                <Trans>发布版本</Trans>
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                <Trans>
+                  发布后由 React 读取对应语种的译文，缺译时回退到原文。
+                </Trans>
+              </p>
+            </li>
+          </ol>
+        </section>
+      </main>
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 text-sm text-muted sm:px-8">
+          <a
+            href="#top"
+            className="font-mono font-semibold text-ink hover:text-accent"
+          >
+            i18n-ast
+          </a>
+          <a
+            href="https://www.npmjs.com/package/@marvin-season/i18n-ast"
+            className="inline-flex items-center gap-1 hover:text-accent"
+          >
+            npm <ArrowUpRight size={14} />
+          </a>
+        </div>
+      </footer>
+    </div>
   );
 }

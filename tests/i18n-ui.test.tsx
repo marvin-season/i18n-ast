@@ -201,55 +201,45 @@ describe("catalog layout", () => {
     references: [{ file: "src/App.tsx", line: 12, column: 4 }],
   };
 
-  it("exposes a labeled table with the translation state and all columns", () => {
+  it("renders the homepage catalog with translation status and source context", () => {
     const id = messageId(referenced.source, referenced.meaning);
     const html = renderToStaticMarkup(
-      <CatalogAdmin
-        initial={{
-          locales,
-          editVersion: 1,
-          messages: { [id]: referenced },
-          revision: {
-            version: 1,
-            translations: { en: { [id]: "Previous translation" } },
-          },
-        }}
-      />,
-    );
+      <TranslationProvider initialLocale="zh" messages={messages}>
+        <CatalogAdmin
+          language="zh"
+          onPublication={vi.fn()}
+          initial={{
+            locales,
+            editVersion: 1,
+            messages: { [id]: referenced },
+            paging: {
+              locale: "en",
+              page: 1,
+              total: 24,
+              active: 24,
+              filled: 1,
+              pending: 1,
+              ids: [id],
+            },
+            revision: {
+              version: 1,
+              translations: { en: { [id]: "Previous translation" } },
+            },
+          }}
+        />
+      </TranslationProvider>,
+    ).replaceAll("<!-- -->", "");
 
-    expect(html).toContain('role="table" aria-label="词条列表"');
-    expect(html.match(/role="columnheader"/g)).toHaveLength(4);
+    expect(html).toContain('id="catalog"');
+    expect(html).toContain('aria-label="词条列表"');
+    expect(html.match(/scope="col"/g)).toHaveLength(4);
     expect(html).toContain("导航菜单");
     expect(html).toContain("Orders");
     expect(html).toContain("待发布");
-    expect(html).toContain("1 处引用");
-    expect(html).toContain('aria-label="编辑 · 订单"');
+    expect(html).toContain('aria-label="编辑词条 · 订单"');
     expect(html).toContain("发布词库 · 1");
-  });
-
-  it("renders only the first page of active messages and shows the total", () => {
-    const messages = Object.fromEntries(
-      Array.from({ length: 22 }, (_, index) => {
-        const source = `示例词条 ${index + 1}`;
-        return [
-          messageId(source),
-          { ...referenced, source, archived: index === 0 },
-        ];
-      }),
-    );
-    const html = renderToStaticMarkup(
-      <CatalogAdmin
-        initial={{ locales, editVersion: 1, messages, revision: undefined }}
-      />,
-    );
-
-    expect(html.match(/aria-label="编辑 · /g)).toHaveLength(20);
-    expect(html).not.toContain("示例词条 1<");
-    expect(html).toContain("示例词条 21<");
-    expect(html).not.toContain("示例词条 22<");
-    expect(html).toContain("第 1–20 条，共 21 条");
-    expect(html).toContain('disabled="">上一页</button>');
-    expect(html).toContain('aria-controls="catalog-table">下一页</button>');
+    expect(html).toContain("共 24 条词条");
+    expect(html).toContain("查看 English 页面");
   });
 
   it("summarizes all languages including cleared, archived and deleted translations", () => {

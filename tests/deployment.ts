@@ -39,7 +39,7 @@ async function stop() {
     await closed;
   }
 }
-const source = "国际化演示";
+const source = "用原文写 React";
 const id = messageId(source);
 const save = (text: string): CatalogAction => ({
   action: "save",
@@ -80,15 +80,28 @@ try {
   const first = await start();
   const synced = await request(first);
   assert.equal(synced.revision, undefined);
-  assert.match(await html(first, "/en"), /已发货/);
+  assert.match(await html(first, "/en"), /Write React in your language/);
+  assert.equal(synced.messages[id].source, source);
+  const legacyAdmin = await fetch(first + "/admin", { redirect: "manual" });
+  assert.equal(legacyAdmin.status, 307);
+  assert.match(legacyAdmin.headers.get("location") ?? "", /\/zh#catalog$/);
   const english = await request(
     first,
     {
       action: "save",
-      id: messageId("已发货"),
-      draft: { source: "已发货", meaning: "", locale: "en", text: "Shipped" },
+      id,
+      draft: {
+        source,
+        meaning: "",
+        locale: "en",
+        text: "Write React for everyone",
+      },
     },
     synced.editVersion,
+  );
+  assert.doesNotMatch(
+    await html(first, "/en"),
+    /<h1[^>]*>Write React for everyone<\/h1>/,
   );
   await request(first, { action: "publish" }, english.editVersion);
   for (const path of ["", "/examples/cart", "/examples/meeting"]) {
@@ -108,12 +121,14 @@ try {
     assert.match(page, /name="description"/);
   }
   assert.match(zh, /<html lang="zh">/);
-  assert.match(zh, /<title>国际化演示<\/title>/);
+  assert.match(zh, /<title>i18n-ast · 用原文写 React<\/title>/);
   assert.match(zh, /href="\/en"/);
   assert.match(en, /<html lang="en">/);
-  assert.match(en, /<title>Internationalization demo<\/title>/);
+  assert.match(en, /<title>i18n-ast · Write React for everyone<\/title>/);
   assert.match(en, /href="\/zh"/);
-  assert.match(en, /Shipped/);
+  assert.match(en, /<h1[^>]*>Write React for everyone<\/h1>/);
+  assert.match(en, /id="catalog"/);
+  assert.match(en, /aria-label="Translation strings"/);
   console.log("SSR zh + en OK");
   const initial = await request(first);
   const added = await request(
@@ -144,10 +159,11 @@ try {
     for (const path of ["/it", "/it/examples/cart", "/it/examples/meeting"]) {
       const body = await html(host, path);
       assert.ok(body.includes('lang="it"'));
-      assert.ok(body.includes('href="/it/examples/cart"'));
       assert.match(body, /Italiano/);
-      assert.match(body, /Demo italiana/);
-      assert.doesNotMatch(body, /Bozza italiana/);
+      if (path === "/it") {
+        assert.match(body, /<h1[^>]*>Demo italiana<\/h1>/);
+        assert.doesNotMatch(body, /<h1[^>]*>Bozza italiana<\/h1>/);
+      }
       assert.ok(body.includes("v" + published.revision.version));
     }
   }

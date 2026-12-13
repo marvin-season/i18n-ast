@@ -7,6 +7,8 @@ import Cart from "../app/examples/cart/Cart.tsx";
 import Meeting from "../app/examples/meeting/Meeting.tsx";
 import { CatalogRequest } from "../admin/request.ts";
 import { openCatalog } from "./catalog.ts";
+import { queryPage } from "./query.ts";
+import { homeCatalogParams } from "../admin/home-scope.ts";
 import "../styles.css";
 import { withSiteCopy } from "../site-copy.ts";
 
@@ -46,10 +48,16 @@ async function start() {
     root.render(
       <CatalogRequest.Provider value={store.request}>
         <TranslationProvider
+          key={code}
           initialLocale={code}
           messages={withSiteCopy(messages)}
         >
           <Page
+            initialCatalog={
+              Page === App
+                ? queryPage(view, homeCatalogParams(code))
+                : undefined
+            }
             onPublication={render}
             revision={view.revision?.version ?? 0}
             localeOptions={view.locales}

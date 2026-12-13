@@ -27,14 +27,14 @@ it("starts empty and preserves drafts and immutable revisions across syncs", () 
     const sync = () =>
       updateCatalog((catalog) => mergeExtraction(catalog, messages));
     const initial = sync();
-    const id = messageId("张三");
+    const id = messageId("用原文写 React");
     const draft = updateCatalog(
       (catalog) =>
         saveMessage(catalog, id, {
           ...catalog.messages[id],
           translations: {
             ...catalog.messages[id].translations,
-            en: "Sample Name",
+            en: "Write React in your language",
           },
         }),
       initial.editVersion,
@@ -55,7 +55,9 @@ it("starts empty and preserves drafts and immutable revisions across syncs", () 
     const synced = sync().catalog;
     expect(synced.messages[id].translations.en).toBe("New draft");
     expect(synced.revisions).toEqual(published.revisions);
-    expect(synced.revisions[0].translations.en[id]).toBe("Sample Name");
+    expect(synced.revisions[0].translations.en[id]).toBe(
+      "Write React in your language",
+    );
   } finally {
     vi.unstubAllEnvs();
     rmSync(directory, { recursive: true, force: true });
