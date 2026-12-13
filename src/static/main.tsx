@@ -10,11 +10,17 @@ import { CatalogRequest } from "../admin/request.ts";
 import { openCatalog } from "./catalog.ts";
 import { queryPage } from "./query.ts";
 import "../styles.css";
+import Landing from "./Landing.tsx";
 
 declare const __SOURCES__: [string, ExtractedMessage][];
 const root = createRoot(document.getElementById("root")!);
 
 async function start() {
+  const path = new URLSearchParams(location.search).get("page");
+  if (!path || path === "/") {
+    root.render(<Landing />);
+    return;
+  }
   const sources = new Map(__SOURCES__);
   const store = await openCatalog(
     "i18n-ast:" + new URL(".", location.href).pathname,
@@ -22,7 +28,6 @@ async function start() {
     locales,
   );
   const view = await store.read();
-  const path = new URLSearchParams(location.search).get("page") || "/zh";
   if (path === "/admin") {
     document.title = "词库管理";
     root.render(
@@ -38,6 +43,7 @@ async function start() {
     return;
   }
   document.documentElement.lang = code;
+  document.title = "国际化演示";
   const Page =
     example === "cart" ? Cart : example === "meeting" ? Meeting : App;
   const messages = Object.fromEntries(

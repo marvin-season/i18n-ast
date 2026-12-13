@@ -6,6 +6,10 @@
 
 ## GitHub Pages 静态示例
 
+[官网](https://marvin-season.github.io/i18n-ast/) · [在线演示](https://marvin-season.github.io/i18n-ast/?page=/zh) · [免登录词库管理](https://marvin-season.github.io/i18n-ast/?page=/admin)
+
+推送到 `master` 后，GitHub Actions 自动运行测试、构建静态站点并部署到 Pages。也可以在 Actions 中手动运行 GitHub Pages 工作流。
+
 安装依赖后，在项目根目录选择构建适配器。默认的 `pnpm build` 使用 Next.js 和 SQLite。`idb` 使用 Vite 生成纯静态站点，无需部署 API。
 
 ```sh
