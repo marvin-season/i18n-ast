@@ -10,7 +10,11 @@ import catalog from "../i18n/generated/messages.json";
 import { getTranslations } from "@marvin-season/i18n-ast/server";
 import { withSiteCopy } from "../site-copy.ts";
 
-export type DemoProps = { revision: number; localeOptions: LocaleOptions };
+export type DemoProps = {
+  revision: number;
+  localeOptions: LocaleOptions;
+  onPublication?: () => void;
+};
 
 export default async function renderDemoPage(
   App: ComponentType<DemoProps>,

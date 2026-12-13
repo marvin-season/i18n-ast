@@ -1,3 +1,5 @@
+import { msg } from "@marvin-season/i18n-ast";
+import { useAdminText } from "./text.ts";
 import { X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 
@@ -12,6 +14,7 @@ export default function AdminDialog({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const t = useAdminText();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
@@ -33,7 +36,8 @@ export default function AdminDialog({
   function close() {
     if (
       !busy &&
-      (!dirty(ref.current!) || window.confirm("有未保存的修改，确定放弃吗？"))
+      (!dirty(ref.current!) ||
+        window.confirm(t(msg("有未保存的修改，确定放弃吗？"))))
     )
       onClose();
   }
@@ -54,8 +58,8 @@ export default function AdminDialog({
         </h2>
         <button
           type="button"
-          aria-label="关闭"
-          title="关闭"
+          aria-label={t(msg("关闭"))}
+          title={t(msg("关闭"))}
           className="grid size-9 place-items-center rounded-lg text-muted hover:bg-paper"
           disabled={busy}
           onClick={close}

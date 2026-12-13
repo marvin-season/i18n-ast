@@ -10,6 +10,17 @@ const cls = String.raw;
 const stepCls = cls`grid size-10 place-items-center rounded-lg border border-line bg-white enabled:hover:bg-accent-soft enabled:hover:text-accent`;
 
 export default function Cart(props: DemoProps) {
+  return (
+    <main className="@container mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
+      <DemoHeader {...props} />
+      <h1 className="mt-8 text-2xl font-semibold">
+        <Trans>购物车</Trans>
+      </h1>
+      <CartContent {...props} />
+    </main>
+  );
+}
+export function CartContent(props: DemoProps) {
   const { language, t } = useTranslation();
   const money = new Intl.NumberFormat(
     props.localeOptions[language].formatLocale,
@@ -33,36 +44,38 @@ export default function Cart(props: DemoProps) {
     );
   }
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
-      <DemoHeader {...props} />
-      <h1 className="mt-8 text-2xl font-semibold">
-        <Trans>购物车</Trans>
-      </h1>
-      <ul className="mt-4 divide-y divide-line border-y border-line">
+    <>
+      <ul className="mt-6 grid grid-cols-2 gap-3 @sm:gap-5">
         {items.map(({ name, icon: Icon, price }, i) => (
-          <li
-            key={i}
-            className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 py-5 sm:grid-cols-[auto_1fr_auto_minmax(8rem,auto)] sm:gap-x-6"
-          >
-            <span
+          <li key={i} className="group min-w-0">
+            <div
               className={
                 i === 0
-                  ? "grid size-14 place-items-center rounded-lg bg-accent-soft text-accent"
-                  : "grid size-14 place-items-center rounded-lg bg-amber-50 text-amber-800"
+                  ? "relative grid h-36 place-items-center overflow-hidden bg-[#fd673b] @sm:h-44"
+                  : "relative grid h-36 place-items-center overflow-hidden bg-[#c5b5ff] @sm:h-44"
               }
             >
-              <Icon size={29} strokeWidth={1.6} />
-            </span>
-            <div>
-              <h2 className="font-semibold">{name}</h2>
-              <p className="mt-1 text-sm text-muted">
-                {money.format(price / 100)}
-              </p>
+              <span
+                aria-hidden
+                className="absolute top-2 left-3 font-mono text-sm font-bold"
+              >
+                0{i + 1}
+              </span>
+              <Icon
+                aria-hidden
+                size={104}
+                strokeWidth={1.6}
+                className="-rotate-12 drop-shadow-[5px_5px_0_#ffffff90] motion-safe:transition-transform group-hover:rotate-0"
+              />
             </div>
+            <h2 className="mt-3 text-lg font-bold">{name}</h2>
+            <p className="font-mono text-sm text-muted">
+              {money.format(price / 100)}
+            </p>
             <div
               role="group"
               aria-label={name}
-              className="flex items-center max-sm:row-start-2 max-sm:justify-self-start"
+              className="mt-3 flex flex-wrap items-center gap-y-2"
             >
               <button
                 className={stepCls}
@@ -85,27 +98,28 @@ export default function Cart(props: DemoProps) {
               >
                 <Plus size={16} />
               </button>
+
+              <span className="ml-auto text-sm font-bold tabular-nums @max-sm:w-full">
+                {money.format((price * quantities[i]) / 100)}
+              </span>
             </div>
-            <span className="text-right font-medium tabular-nums max-sm:col-start-2 max-sm:row-start-2 max-sm:justify-self-end">
-              {money.format((price * quantities[i]) / 100)}
-            </span>
           </li>
         ))}
       </ul>
       <div
         aria-live="polite"
-        className="flex flex-wrap items-baseline justify-between gap-3 py-5"
+        className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-ink py-4"
       >
-        <p className="text-muted">
+        <p>
           <Trans>共 {count} 件商品</Trans>
         </p>
-        <p className="flex items-baseline gap-3 font-medium">
+        <p className="flex flex-wrap items-baseline gap-3">
           <Trans>合计</Trans>
-          <strong className="text-2xl text-accent tabular-nums">
+          <strong className="font-mono text-3xl font-black">
             {money.format(total / 100)}
           </strong>
         </p>
       </div>
-    </main>
+    </>
   );
 }

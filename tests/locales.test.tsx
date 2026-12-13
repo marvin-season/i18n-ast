@@ -109,7 +109,7 @@ it("uses one live configuration for the admin, SSR, routes and published transla
     ...original,
     ko: "국제화 데모",
   });
-  expect(await home()).toContain("国际化演示");
+  expect(await home()).toContain("다국어 예제");
   expect(await home()).not.toContain("국제화 데모");
   const published = await send({ action: "publish" });
   expect((await send({ action: "publish" })).revision).toEqual(
@@ -119,9 +119,9 @@ it("uses one live configuration for the admin, SSR, routes and published transla
   expect(html).toContain('<html lang="ko">');
   expect(html).toContain('value="ko" selected="">한국어');
   expect(html).toContain("국제화 데모");
-  expect(html).toContain("订单记录示例");
-  expect(html).toContain("共 3 笔订单");
-  expect(html).toContain("待付款");
+  expect(html).toContain("주문 내역");
+  expect(html).toContain("총 3건");
+  expect(html).toContain("결제 대기");
   writeFileSync(path, JSON.stringify({ zh: initial.zh }));
   expect(await home("zh")).not.toContain('value="ko"');
   await expect(home()).rejects.toThrow();
@@ -138,7 +138,7 @@ it("uses one live configuration for the admin, SSR, routes and published transla
   );
   await save("");
   await send({ action: "publish" });
-  expect(await home()).toContain("国际化演示");
+  expect(await home()).toContain("다국어 예제");
   expect(readCatalog().catalog.messages[id].translations).toEqual(original);
 });
 

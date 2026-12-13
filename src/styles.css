@@ -2,13 +2,13 @@
 
 @theme {
   --font-sans: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
-  --color-paper: #f4f6fa;
-  --color-ink: #172136;
-  --color-muted: #59677d;
-  --color-line: #dfe5ef;
-  --color-accent: #244fb8;
-  --color-accent-hover: #193c94;
-  --color-accent-soft: #edf3ff;
+  --color-paper: #f2f5f0;
+  --color-ink: #14281f;
+  --color-muted: #506259;
+  --color-line: #d8e0d8;
+  --color-accent: #126448;
+  --color-accent-hover: #103e30;
+  --color-accent-soft: #dbf8c0;
 }
 
 @layer base {

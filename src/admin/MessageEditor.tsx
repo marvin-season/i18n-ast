@@ -1,3 +1,6 @@
+import { msg } from "@marvin-season/i18n-ast";
+import { defaults } from "../site-copy.ts";
+import { useAdminText } from "./text.ts";
 import type { Candidate } from "@marvin-season/i18n-ast/admin";
 import { useContext, useRef, useState, useEffect } from "react";
 import { CatalogRequest } from "./request.ts";
@@ -38,6 +41,7 @@ export default function MessageEditor({
   onManage: (id: string, action: "archive" | "restore" | "delete") => void;
   onClose: () => void;
 }) {
+  const t = useAdminText();
   const [copyStatus, setCopyStatus] = useState("");
   const draft = selection.message;
   const current = latest ?? draft;
@@ -62,7 +66,7 @@ export default function MessageEditor({
 
   return (
     <AdminDialog
-      title={id ? "编辑词条" : "新增词条"}
+      title={id ? t(msg("编辑词条")) : t(msg("新增词条"))}
       busy={busy}
       onClose={onClose}
     >
@@ -75,7 +79,9 @@ export default function MessageEditor({
           if (
             conflict &&
             data.get("text") !== (current.translations[locale] ?? "") &&
-            !window.confirm("该语种的译文已被修改，确定覆盖最新草稿吗？")
+            !window.confirm(
+              t(msg("该语种的译文已被修改，确定覆盖最新草稿吗？")),
+            )
           )
             return;
           const source = String(data.get("source"));
@@ -86,7 +92,11 @@ export default function MessageEditor({
             (source !== draft.source || meaning.trim() !== draft.meaning) &&
             Object.keys(current.translations).length &&
             !window.confirm(
-              "修改原文或语义会生成新词条，未更新的各语种译文将被清空。确定继续吗？",
+              t(
+                msg(
+                  "修改原文或语义会生成新词条，未更新的各语种译文将被清空。确定继续吗？",
+                ),
+              ),
             )
           )
             return;
@@ -100,7 +110,7 @@ export default function MessageEditor({
       >
         <fieldset disabled={busy} className="min-w-0 space-y-4 p-5">
           <label className="block space-y-1.5 text-sm font-medium">
-            <span className="block">原文 · 简体中文</span>
+            <span className="block">{t(msg("原文 · 简体中文"))}</span>
             <textarea
               className={field + " leading-6"}
               rows={2}
@@ -112,7 +122,7 @@ export default function MessageEditor({
             />
           </label>
           <label className="block space-y-1.5 text-sm font-medium">
-            <span className="block">语义</span>
+            <span className="block">{t(msg("语义"))}</span>
             <input
               className={field}
               readOnly={hasReferences}
@@ -121,21 +131,27 @@ export default function MessageEditor({
             />
           </label>
           <label className="block space-y-1.5 text-sm font-medium">
-            <span className="block">{label} 译文</span>
+            <span className="block">
+              {label} {t(msg("译文"))}
+            </span>
             <textarea
               className={field + " leading-6"}
               rows={3}
               lang={locale}
               name="text"
               ref={textRef}
-              defaultValue={draft.translations[locale] ?? ""}
+              defaultValue={
+                draft.translations[locale] ??
+                (id ? defaults[locale]?.[id] : "") ??
+                ""
+              }
               data-focus={!!id || undefined}
             />
           </label>
           {draft.source.includes("{{count}}") && (
             <details className="text-sm text-muted">
               <summary className="cursor-pointer">
-                复数格式 ·{" "}
+                {t(msg("复数格式"))} ·{" "}
                 {new Intl.PluralRules(locale)
                   .resolvedOptions()
                   .pluralCategories.join(" / ")}
@@ -151,13 +167,13 @@ export default function MessageEditor({
           {!removed && suggestions.length > 0 && (
             <details className="text-sm" open>
               <summary className="cursor-pointer">
-                相似词条 · {suggestions.length}
+                {t(msg("相似词条"))} · {suggestions.length}
               </summary>
               {suggestions.map((item) => (
                 <div key={item.id} className="mt-2 break-words">
                   <p className="text-muted">
-                    {item.archived ? "已归档" : "活跃"} · {item.source}{" "}
-                    {item.meaning && "（" + item.meaning + "）"}
+                    {item.archived ? t(msg("已归档")) : t(msg("活跃"))} ·{" "}
+                    {item.source} {item.meaning && "（" + item.meaning + "）"}
                   </p>
                   <p lang={locale}>{item.text}</p>
                   <button
@@ -165,13 +181,16 @@ export default function MessageEditor({
                     className="text-accent py-1"
                     onClick={() => {
                       const input = textRef.current!;
-                      if (input.value && !window.confirm("替换当前输入？"))
+                      if (
+                        input.value &&
+                        !window.confirm(t(msg("替换当前输入？")))
+                      )
                         return;
                       input.value = item.text;
                       input.focus();
                     }}
                   >
-                    使用此译文
+                    {t(msg("使用此译文"))}
                   </button>
                 </div>
               ))}
@@ -179,15 +198,15 @@ export default function MessageEditor({
           )}
           {conflict && (
             <div className="break-words text-sm text-amber-800">
-              <p className="text-xs">最新草稿</p>
+              <p className="text-xs">{t(msg("最新草稿"))}</p>
               <p className="mt-1 whitespace-pre-wrap" lang={locale}>
-                {current.translations[locale] || "已清空"}
+                {current.translations[locale] || t(msg("已清空"))}
               </p>
             </div>
           )}
           {published && published !== draft.translations[locale] && (
             <div className="text-sm text-muted">
-              <p className="text-xs">当前已发布</p>
+              <p className="text-xs">{t(msg("当前已发布"))}</p>
               <p className="mt-1 whitespace-pre-wrap break-words" lang={locale}>
                 {published}
               </p>
@@ -195,7 +214,7 @@ export default function MessageEditor({
           )}
           {hasReferences && (
             <div className="border-t border-line pt-3">
-              <h3 className="text-sm font-medium">源码引用</h3>
+              <h3 className="text-sm font-medium">{t(msg("源码引用"))}</h3>
               <ul className="mt-2 space-y-1 text-xs break-all text-muted">
                 {current.references.map(({ file, line, column }) => (
                   <li key={`${file}:${line}:${column}`} className="font-mono">
@@ -227,14 +246,14 @@ export default function MessageEditor({
                       data.get("text"),
                     ].join("\n"),
                   );
-                  setCopyStatus("已复制");
+                  setCopyStatus(t(msg("已复制")));
                 } catch {
-                  setCopyStatus("复制失败，请手动复制");
+                  setCopyStatus(t(msg("复制失败，请手动复制")));
                 }
               }}
             >
               <Copy size={16} />
-              {copyStatus || "复制本地草稿"}
+              {copyStatus || t(msg("复制本地草稿"))}
             </button>
           )}
           {id && !hasReferences && !removed && (
@@ -246,7 +265,7 @@ export default function MessageEditor({
                 onClick={(event) => {
                   if (
                     dirty(event.currentTarget.form!) &&
-                    !window.confirm("确定放弃未保存的修改吗？")
+                    !window.confirm(t(msg("有未保存的修改，确定放弃吗？")))
                   )
                     return;
                   onManage(id, current.archived ? "restore" : "archive");
@@ -257,18 +276,22 @@ export default function MessageEditor({
                 ) : (
                   <Archive size={16} />
                 )}
-                {current.archived ? "恢复" : "归档"}
+                {current.archived ? t(msg("恢复")) : t(msg("归档"))}
               </button>
               <button
                 type="button"
-                title="删除词条"
-                aria-label="删除词条"
+                title={t(msg("删除词条"))}
+                aria-label={t(msg("删除词条"))}
                 className="grid size-10 place-items-center rounded-lg text-red-700 hover:bg-red-50"
                 disabled={busy}
                 onClick={() => {
                   if (
                     window.confirm(
-                      "删除此词条及所有语种的草稿？此操作无法撤销，已发布的历史版本会保留。",
+                      t(
+                        msg(
+                          "删除此词条及所有语种的草稿？此操作无法撤销，已发布的历史版本会保留。",
+                        ),
+                      ),
                     )
                   )
                     onManage(id, "delete");
@@ -284,7 +307,7 @@ export default function MessageEditor({
             disabled={busy || removed}
           >
             <Save size={16} />
-            {busy ? "处理中…" : "保存词条"}
+            {busy ? t(msg("处理中…")) : t(msg("保存词条"))}
           </button>
         </footer>
       </form>

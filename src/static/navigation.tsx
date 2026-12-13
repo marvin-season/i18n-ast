@@ -1,4 +1,7 @@
 import type { ComponentProps } from "react";
+export function useRouter() {
+  return { refresh: () => location.reload() };
+}
 
 export function usePathname() {
   return new URLSearchParams(location.search).get("page") || "/zh";

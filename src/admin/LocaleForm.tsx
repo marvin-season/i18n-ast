@@ -1,3 +1,5 @@
+import { msg } from "@marvin-season/i18n-ast";
+import { useAdminText } from "./text.ts";
 import { Save } from "lucide-react";
 import AdminDialog from "./AdminDialog.tsx";
 import { field, primaryButton, dialogFooter } from "./styles.ts";
@@ -15,10 +17,11 @@ export default function LocaleForm({
   onSave: (draft: LocaleDraft) => void;
   onClose: () => void;
 }) {
+  const t = useAdminText();
   return (
-    <AdminDialog title="新增语种" busy={busy} onClose={onClose}>
+    <AdminDialog title={t(msg("新增语种"))} busy={busy} onClose={onClose}>
       <form
-        aria-label="新增语种"
+        aria-label={t(msg("新增语种"))}
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
@@ -35,7 +38,7 @@ export default function LocaleForm({
           className="grid min-w-0 gap-4 p-5 text-sm sm:grid-cols-2"
         >
           <label className="grid min-w-0 flex-1 gap-1.5">
-            语言代码
+            {t(msg("语言代码"))}
             <input
               name="code"
               data-focus=""
@@ -45,7 +48,7 @@ export default function LocaleForm({
             />
           </label>
           <label className="grid min-w-0 flex-1 gap-1.5">
-            显示名称
+            {t(msg("显示名称"))}
             <input
               name="label"
               className={field}
@@ -66,7 +69,7 @@ export default function LocaleForm({
           )}
           <button className={primaryButton} type="submit" disabled={busy}>
             <Save size={16} />
-            {busy ? "保存中…" : "保存语种"}
+            {busy ? t(msg("保存中…")) : t(msg("保存语种"))}
           </button>
         </footer>
       </form>

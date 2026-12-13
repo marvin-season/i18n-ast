@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 
 import {
   History,
@@ -11,19 +12,10 @@ import {
   Pencil,
   X,
 } from "lucide-react";
-import PublishDialog from "./PublishDialog.tsx";
-import {
-  publicationChanges,
-  type Preview,
-} from "@marvin-season/i18n-ast/admin";
-import { defaultLocale } from "@marvin-season/i18n-ast/admin";
-import LocaleForm from "./LocaleForm.tsx";
 import Link from "../navigation.ts";
-import { useContext, useEffect, useRef, useState } from "react";
-import { CatalogRequest } from "./request.ts";
+import { useCatalog, type Filter } from "./useCatalog.tsx";
 import type { Message } from "@marvin-season/i18n-ast/catalog";
-import type { CatalogAction, CatalogView } from "@marvin-season/i18n-ast/admin";
-import MessageEditor, { type EditorSelection } from "./MessageEditor.tsx";
+import type { CatalogView } from "@marvin-season/i18n-ast/admin";
 import {
   field,
   iconButton,
@@ -39,7 +31,6 @@ const emptyMessage: Message = {
   references: [],
   archived: false,
 };
-type Filter = "all" | "missing" | "translated" | "pending" | "archived";
 const pageSizes = [10, 20, 50];
 
 function translationStatus(
@@ -58,231 +49,63 @@ function translationStatus(
   return { state: "missing", text: "待翻译" };
 }
 
-export default function CatalogAdmin({
-  initial,
-  embedded = false,
-  initialLocale = "",
-}: {
-  initial: CatalogView;
-  embedded?: boolean;
-  initialLocale?: string;
-}) {
-  const Container = embedded ? "section" : "main";
-  const Heading = embedded ? "h2" : "h1";
-  const request = useContext(CatalogRequest);
-  const [catalog, setCatalog] = useState(initial);
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [editor, setEditor] = useState<
-    EditorSelection & { locale: string; label: string }
-  >();
-  const [removed, setRemoved] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
-  const tableRef = useRef<HTMLTableElement>(null);
-
-  const [publishing, setPublishing] = useState<Preview>();
-  async function showPreview(target?: number) {
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      const response = await request(
-        "/api/catalog?preview=1" + (target ? "&target=" + target : ""),
-        { cache: "no-store" },
-      );
-      if (!response.ok) throw new Error();
-      setPublishing(await response.json());
-    } catch {
-      setError("读取发布差异失败，请重试。");
-    } finally {
-      setBusy(false);
-    }
-  }
-  const changes = catalog.paging ? [] : publicationChanges(catalog);
-  const count =
-    catalog.paging?.pending ??
-    changes.reduce((sum, change) => sum + change.total, 0);
+export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
   useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(""), 3500);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
-  const [addingLocale, setAddingLocale] = useState(false);
-  const [selected, setSelected] = useState(initialLocale);
-  const targets = Object.keys(catalog.locales).filter(
-    (code) => code !== defaultLocale,
-  );
-  const locale = targets.includes(selected) ? selected : targets[0];
-  const label = catalog.locales[locale]?.label;
-  const messages = Object.entries(catalog.messages);
-  const revision = catalog.revision;
-  const paging = catalog.paging;
-  const active = messages.filter(([, m]) => !m.archived);
-  const filled =
-    paging?.filled ?? active.filter(([, m]) => m.translations[locale]).length;
-  const hasFilters = Boolean(query.trim()) || filter !== "all";
-  const total = paging?.total ?? active.length;
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  const currentPage = paging?.page ?? page;
-  const startIndex = (currentPage - 1) * pageSize;
-  const pageRows = paging
-    ? paging.ids.map((id) => [id, catalog.messages[id]] as const)
-    : active.slice(startIndex, startIndex + pageSize);
-  const endIndex = startIndex + pageRows.length;
-  const url =
-    "/api/catalog?" +
-    new URLSearchParams({
-      q: query,
-      locale: locale ?? "",
-      filter,
-      page: String(page),
-      size: String(pageSize),
-    });
-  const [loaded, setLoaded] = useState(url);
-  const loading = url !== loaded;
-  useEffect(() => {
-    if (!loading) return;
-    const controller = new AbortController();
-    const timer = setTimeout(
-      async () => {
-        try {
-          const res = await request(url, {
-            cache: "no-store",
-            signal: controller.signal,
-          });
-          if (!res.ok) throw new Error();
-          const data: CatalogView = await res.json();
-          if (!controller.signal.aborted) {
-            setCatalog(data);
-            setLoaded(url);
-            setError("");
-          }
-        } catch {
-          if (!controller.signal.aborted) setError("加载失败，请刷新词库。");
-        }
-      },
-      query ? 180 : 0,
-    );
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [loading, url, query, request]);
-
-  function goToPage(nextPage: number, focusTable = true) {
-    setPage(nextPage);
-    if (focusTable) tableRef.current?.focus({ preventScroll: true });
-    tableRef.current?.scrollIntoView({ block: "start" });
-  }
-
-  async function update(command?: CatalogAction, title = "已刷新词库") {
-    if (busy) return;
-    setBusy(true);
-    setNotice("");
-    setError("");
-    try {
-      const response = await request(
-        url,
-        command
-          ? {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                editVersion: publishing?.editVersion ?? catalog.editVersion,
-                command,
-              }),
-            }
-          : { cache: "no-store" },
-      );
-      if (response.status === 409 || (editor && response.status === 410)) {
-        const latest = await request(
-          editor?.id ? url + "&editing=" + encodeURIComponent(editor.id) : url,
-          { cache: "no-store" },
-        );
-        if (!latest.ok) throw new Error("读取最新词库失败，请重试。");
-        const next: CatalogView = await latest.json();
-        setCatalog(next);
-        if (editor) {
-          if (
-            !Object.hasOwn(next.locales, editor.locale) ||
-            (editor.id && !next.messages[editor.id])
-          ) {
-            setRemoved(true);
-            throw new Error("该词条或语种已移除，请复制本地草稿后关闭。");
-          }
-          setSelected(editor.locale);
-        }
-        setPublishing(undefined);
-        throw new Error("词库已有更新，已读取最新内容。请核对后重试。");
-      }
-      if (!response.ok) {
-        const failure = await response.json().catch(() => null);
-        throw new Error(failure?.error ?? "词库请求失败，请重试。");
-      }
-      const next: CatalogView = await response.json();
-      setCatalog(next);
-      setLoaded(url);
-      if (
-        embedded &&
-        (command?.action === "addLocale" ||
-          command?.action === "release" ||
-          (command?.action === "publish" &&
-            next.revision?.version !== revision?.version))
-      ) {
-        window.location.reload();
-      }
-      setPublishing(undefined);
-      if (command?.action === "addLocale") {
-        setSelected(Intl.getCanonicalLocales(command.draft.code)[0]);
-        setAddingLocale(false);
-        setQuery("");
-        setFilter("all");
-        setPage(1);
-      }
-      if (command?.action !== "publish") setEditor(undefined);
-      setNotice(
-        command?.action === "publish"
-          ? next.revision?.version !== revision?.version
-            ? "已发布 v" + next.revision?.version
-            : "当前词库没有待发布的变更。"
-          : title,
-      );
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function edit(selection: EditorSelection) {
-    setError("");
-    setNotice("");
-    setRemoved(false);
-    setEditor({ ...selection, locale, label });
-  }
-
+    if (location.pathname === "/admin") location.replace("/zh#catalog");
+  }, []);
+  const {
+    publishing,
+    setError,
+    setNotice,
+    active,
+    query,
+    setQuery,
+    filter,
+    setFilter,
+    setPage,
+    pageSize,
+    setPageSize,
+    editor,
+    busy,
+    tableRef,
+    showPreview,
+    count,
+    addingLocale,
+    setAddingLocale,
+    setSelected,
+    targets,
+    locale,
+    label,
+    revision,
+    paging,
+    filled,
+    hasFilters,
+    total,
+    pageCount,
+    currentPage,
+    startIndex,
+    pageRows,
+    endIndex,
+    loading,
+    goToPage,
+    update,
+    edit,
+    dialogs,
+    catalog,
+  } = useCatalog(initial);
   return (
-    <Container
-      lang="zh"
-      className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10"
-    >
+    <main lang="zh" className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5 sm:pb-6">
         <div>
-          {!embedded && (
-            <Link
-              href="/"
-              className="text-sm font-medium text-accent underline-offset-4 hover:underline inline-flex items-center gap-1.5"
-            >
-              <ArrowLeft size={16} />
-              返回演示
-            </Link>
-          )}
+          <Link
+            href="/"
+            className="text-sm font-medium text-accent underline-offset-4 hover:underline inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} />
+            返回演示
+          </Link>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <Heading className="text-2xl font-semibold">词库管理</Heading>
+            <h1 className="text-2xl font-semibold">词库管理</h1>
             <p className="text-sm text-muted tabular-nums rounded-full border border-line bg-white px-2.5 py-1">
               已发布 v{revision?.version ?? 0}
             </p>
@@ -336,59 +159,7 @@ export default function CatalogAdmin({
           </button>
         </div>
       </header>
-      {publishing && (
-        <PublishDialog
-          data={publishing}
-          onCompare={showPreview}
-          busy={busy}
-          error={error}
-          onClose={() => {
-            setPublishing(undefined);
-            setError("");
-          }}
-          onPublish={() =>
-            void update(
-              publishing.target
-                ? { action: "release", version: publishing.target }
-                : { action: "publish" },
-              "已恢复为 v" + (publishing.version + 1),
-            )
-          }
-        />
-      )}
-      {addingLocale && (
-        <LocaleForm
-          busy={busy}
-          error={error}
-          onClose={() => {
-            setAddingLocale(false);
-            setError("");
-          }}
-          onSave={(draft) =>
-            void update(
-              { action: "addLocale", draft },
-              "已新增语种 · " + draft.label,
-            )
-          }
-        />
-      )}
-      {notice && (
-        <p
-          role="status"
-          className="fixed top-4 left-1/2 z-40 max-w-[90vw] -translate-x-1/2 rounded-lg bg-ink px-4 py-2 text-sm break-words text-white shadow-md pointer-events-none"
-        >
-          {notice}
-        </p>
-      )}
-      {error && !editor && !addingLocale && !publishing && (
-        <p
-          role="alert"
-          className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm break-words text-red-800"
-        >
-          {error}
-        </p>
-      )}
-
+      {dialogs}{" "}
       <section
         aria-label="词条筛选"
         className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-3 sm:gap-3 sticky top-0 z-30 bg-paper sm:h-20 sm:grid-cols-[minmax(0,auto)_minmax(9rem,1fr)_auto] sm:py-0"
@@ -702,53 +473,7 @@ export default function CatalogAdmin({
             </div>
           </footer>
         </div>
-        {editor && (
-          <MessageEditor
-            key={editor.id ?? "new"}
-            error={error}
-            published={
-              editor.id
-                ? revision?.translations[editor.locale]?.[editor.id]
-                : undefined
-            }
-            latest={editor.id ? catalog.messages[editor.id] : undefined}
-            selection={editor}
-            locale={editor.locale}
-            label={editor.label}
-            removed={removed}
-            busy={busy}
-            onClose={() => {
-              setEditor(undefined);
-              setError("");
-            }}
-            onSave={(draft) =>
-              void update(
-                {
-                  action: "save",
-                  id: editor.id,
-                  draft: {
-                    source: draft.source,
-                    meaning: draft.meaning,
-                    locale: editor.locale,
-                    text: draft.translations[editor.locale] ?? "",
-                  },
-                },
-                "已保存草稿 · " + label,
-              )
-            }
-            onManage={(id, action) =>
-              void update(
-                { action, id },
-                {
-                  archive: "已归档词条",
-                  restore: "已恢复词条",
-                  delete: "已删除词条",
-                }[action],
-              )
-            }
-          />
-        )}
       </div>
-    </Container>
+    </main>
   );
 }

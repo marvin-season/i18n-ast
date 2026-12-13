@@ -5,10 +5,8 @@ import locales from "../../catalog/locales.json";
 import App from "../App.tsx";
 import Cart from "../app/examples/cart/Cart.tsx";
 import Meeting from "../app/examples/meeting/Meeting.tsx";
-import CatalogAdmin from "../admin/CatalogAdmin.tsx";
 import { CatalogRequest } from "../admin/request.ts";
 import { openCatalog } from "./catalog.ts";
-import { queryPage } from "./query.ts";
 import "../styles.css";
 import { withSiteCopy } from "../site-copy.ts";
 
@@ -16,52 +14,51 @@ declare const __SOURCES__: [string, ExtractedMessage][];
 const root = createRoot(document.getElementById("root")!);
 
 async function start() {
-  const path = new URLSearchParams(location.search).get("page") || "/zh";
   const sources = new Map(__SOURCES__);
   const store = await openCatalog(
     "i18n-ast:" + new URL(".", location.href).pathname,
     sources,
     locales,
   );
-  const view = await store.read();
-  if (path === "/admin") {
-    document.title = "词库管理";
+  async function render() {
+    const view = await store.read();
+    const path = new URLSearchParams(location.search).get("page") || "/zh";
+    if (path === "/admin") {
+      location.replace("?page=/zh#catalog");
+      return;
+    }
+    const [, code, , example] = (path === "/" ? "/zh" : path).split("/");
+    if (!Object.hasOwn(view.locales, code)) {
+      location.replace("?page=/zh");
+      return;
+    }
+    document.documentElement.lang = code;
+    const Page =
+      example === "cart" ? Cart : example === "meeting" ? Meeting : App;
+    const messages = Object.fromEntries(
+      Object.keys(view.locales).map((locale) => [
+        locale,
+        locale === "zh"
+          ? Object.fromEntries([...sources].map(([id, m]) => [id, m.source]))
+          : (view.revision?.translations[locale] ?? {}),
+      ]),
+    );
     root.render(
       <CatalogRequest.Provider value={store.request}>
-        <CatalogAdmin initial={queryPage(view)} />
+        <TranslationProvider
+          initialLocale={code}
+          messages={withSiteCopy(messages)}
+        >
+          <Page
+            onPublication={render}
+            revision={view.revision?.version ?? 0}
+            localeOptions={view.locales}
+          />
+        </TranslationProvider>
       </CatalogRequest.Provider>,
     );
-    return;
   }
-  const [, code, , example] = (path === "/" ? "/zh" : path).split("/");
-  if (!Object.hasOwn(view.locales, code)) {
-    location.replace("?page=/zh");
-    return;
-  }
-  document.documentElement.lang = code;
-  const Page =
-    example === "cart" ? Cart : example === "meeting" ? Meeting : App;
-  const messages = Object.fromEntries(
-    Object.keys(view.locales).map((locale) => [
-      locale,
-      locale === "zh"
-        ? Object.fromEntries([...sources].map(([id, m]) => [id, m.source]))
-        : (view.revision?.translations[locale] ?? {}),
-    ]),
-  );
-  root.render(
-    <CatalogRequest.Provider value={store.request}>
-      <TranslationProvider
-        initialLocale={code}
-        messages={withSiteCopy(messages)}
-      >
-        <Page
-          revision={view.revision?.version ?? 0}
-          localeOptions={view.locales}
-        />
-      </TranslationProvider>
-    </CatalogRequest.Provider>,
-  );
+  await render();
 }
 start().catch((error) => {
   console.error(error);
