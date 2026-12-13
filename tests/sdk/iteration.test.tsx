@@ -104,3 +104,33 @@ it("lists all locales, separates removals and excludes unreferenced drafts", () 
   expect(rows[1].missing).toBe(1);
   expect(rows[1].details[0].references).toHaveLength(2);
 });
+it("combines native fallback resources and published entries in the default namespace", () => {
+  function Labels() {
+    const { t } = useTranslation();
+    return (
+      <>
+        {t("保存")}|{t("取消")}
+      </>
+    );
+  }
+  const options = {
+    lng: "de",
+    fallbackLng: ["fr"],
+    defaultNS: "app",
+    ns: ["app"],
+    react: { useSuspense: false },
+    resources: {
+      fr: { app: { [messageId("取消")]: "Annuler" } },
+      de: { app: { [messageId("保存")]: "Original" } },
+    },
+  };
+  const messages = { de: { [messageId("保存")]: "Speichern" } };
+  expect(
+    renderToStaticMarkup(
+      <TranslationProvider i18next={options} messages={messages}>
+        <Labels />
+      </TranslationProvider>,
+    ),
+  ).toBe("Speichern|Annuler");
+  expect(options.resources.de.app[messageId("保存")]).toBe("Original");
+});

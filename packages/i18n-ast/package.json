@@ -1,6 +1,6 @@
 {
   "name": "@marvin-season/i18n-ast",
-  "description": "Source-based React translations with AST extraction, a CLI and optional SQLite catalog management.",
+  "description": "Automatic AST-based message extraction and translation catalog management for React apps built with react-i18next and i18next.",
   "publishConfig": {
     "access": "public"
   },

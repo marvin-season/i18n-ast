@@ -1,9 +1,15 @@
 import { createRequire } from "node:module";
 import type { NextConfig } from "next";
+import { configure, type I18nConfig } from "./project.ts";
+export type { I18nConfig } from "./project.ts";
 
 const loader = createRequire(import.meta.url).resolve("../loader.cjs");
 
-export function withI18n(config: NextConfig = {}): NextConfig {
+export function withI18n(
+  config: NextConfig = {},
+  project?: I18nConfig,
+): NextConfig {
+  if (project) configure(project);
   const rules = { ...config.turbopack?.rules };
   for (const glob of ["*.tsx", "*.jsx"]) {
     const previous = rules[glob];

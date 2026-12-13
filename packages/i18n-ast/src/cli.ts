@@ -9,6 +9,8 @@ import {
 import { createHash, randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { pathToFileURL } from "node:url";
+import { configure } from "./project.ts";
 import {
   mergeExtraction,
   parseCatalog,
@@ -34,7 +36,7 @@ async function run() {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
-      src: { type: "string", default: "src" },
+      src: { type: "string" },
       out: { type: "string" },
       catalog: { type: "string" },
       sqlite: { type: "boolean" },
@@ -73,6 +75,13 @@ async function run() {
     throw new Error(
       "i18n-ast install-skill | scan|check|publish|export [--src src] [--catalog catalog.json | --sqlite] [--out file] [--locales locales.json] [--revision N]",
     );
+  const file = resolve("i18n.config.ts");
+  const config = existsSync(file)
+    ? configure((await import(pathToFileURL(file).href)).default)
+    : undefined;
+  values.src ??= config?.src ?? "src";
+  values.sqlite ??= !values.catalog && config?.sqlite;
+  if (command === "export") values.out ??= config?.out;
   if (
     values.sqlite &&
     (values.catalog || values.locales || (values.out && command !== "export"))
@@ -107,7 +116,7 @@ async function run() {
         ? (await import("./server/locales.ts")).readLocales()
         : values.locales
           ? JSON.parse(readFileSync(values.locales, "utf8"))
-          : undefined;
+          : config?.locales;
       const inputs = db
         ? [
             db.databasePath(),

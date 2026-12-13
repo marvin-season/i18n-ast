@@ -1,17 +1,18 @@
 "use client";
 
-import { createInstance } from "i18next";
+import { createInstance, type InitOptions, type Resource } from "i18next";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 const defaultLocale = "zh";
 import { pluralForms, type TranslationTable } from "./message.ts";
 
-function expand(table: TranslationTable = {}) {
+function expand(table: TranslationTable = {}, separator = "_") {
   const result: TranslationTable = {};
   for (const [id, text] of Object.entries(table)) {
     const forms = pluralForms(text);
     if (forms)
-      for (const [category, form] of forms) result[id + "_" + category] = form;
+      for (const [category, form] of forms)
+        result[id + separator + category] = form;
     result[id] = forms?.get("other") ?? text;
   }
   return result;
@@ -20,38 +21,48 @@ function expand(table: TranslationTable = {}) {
 export default function TranslationProvider({
   children,
   initialLocale,
-  fallbackLocale = defaultLocale,
+  fallbackLocale,
+  i18next,
   onLanguageChange,
   messages,
 }: {
   children: ReactNode;
-  initialLocale: string;
+  initialLocale?: string;
+  i18next?: InitOptions;
   fallbackLocale?: string;
   onLanguageChange?: (locale: string) => void;
   messages: Record<string, TranslationTable | undefined>;
 }) {
   const i18n = useMemo(() => {
-    const locales = Object.keys(messages);
+    const ns = i18next?.defaultNS || i18next?.ns;
+    const namespace = (typeof ns === "string" ? ns : ns?.[0]) || "translation";
+    const resources: Resource = { ...i18next?.resources };
+    for (const [code, table] of Object.entries(messages)) {
+      const existing = resources[code]?.[namespace];
+      resources[code] = {
+        ...resources[code],
+        [namespace]: {
+          ...(typeof existing === "object" ? existing : {}),
+          ...expand(table, i18next?.pluralSeparator),
+        },
+      };
+    }
     const instance = createInstance();
     void instance.init({
-      lng: initialLocale,
-      supportedLngs: locales,
+      supportedLngs: Object.keys(resources),
       load: "currentOnly",
-      fallbackLng: fallbackLocale,
       returnEmptyString: false,
       keySeparator: false,
       nsSeparator: false,
       initAsync: false,
-      interpolation: { escapeValue: false },
-      resources: Object.fromEntries(
-        locales.map((locale) => [
-          locale,
-          { translation: expand(messages[locale]) },
-        ]),
-      ),
+      ...i18next,
+      lng: initialLocale ?? i18next?.lng ?? defaultLocale,
+      fallbackLng: fallbackLocale ?? i18next?.fallbackLng ?? defaultLocale,
+      interpolation: { escapeValue: false, ...i18next?.interpolation },
+      resources,
     });
     return instance;
-  }, [initialLocale, fallbackLocale, messages]);
+  }, [initialLocale, fallbackLocale, messages, i18next]);
 
   useEffect(() => {
     if (!onLanguageChange) return;

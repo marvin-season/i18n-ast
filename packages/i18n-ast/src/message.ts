@@ -1,6 +1,16 @@
 import { parseRichMessage } from "./rich-message.ts";
 
 export type TranslationTable = Record<string, string>;
+export type MessageDescriptor = Readonly<{ $msg: string; meaning?: string }>;
+
+export function msg(
+  source: string,
+  { meaning }: { meaning?: string } = {},
+): MessageDescriptor {
+  return meaning?.trim()
+    ? { $msg: source, meaning: meaning.trim() }
+    : { $msg: source };
+}
 export const placeholderPattern = /\{\{\s*([a-zA-Z_]\w*)\s*\}\}/g;
 
 export function messageId(source: string, meaning = "") {

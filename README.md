@@ -1,5 +1,7 @@
 # i18n AST
 
+`i18n-ast` 是基于 `react-i18next` 和 `i18next` 的多语言词条提取与管理工具。开发者在组件中直接写原文，运行同步命令后，工具会自动扫描源码中的 `t()` 和 `<Trans>`，提取词条并记录引用位置。团队可以在管理页编辑、校验和发布各语种译文。
+
 [i18n-ast 接入指南](packages/i18n-ast/README.md) 包含安装、Skill、React 渲染、Next.js 配置和可选的服务端词库 API。
 
 ## 项目结构

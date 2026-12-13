@@ -1,6 +1,8 @@
 # @marvin-season/i18n-ast
 
-React 18+ 的原文翻译包。CLI 和可选的服务端入口使用 Node 22.18+ 的 22.x 或 24.11+。无需安装 Next.js、部署示例站或复制管理页面。
+`i18n-ast` 基于 `react-i18next` 和 `i18next`，提供自动提取词条和管理多语言译文的能力。使用本包导出的 `useTranslation` 和 `Trans` 在组件中写原文，运行 `i18n-ast scan` 即可自动提取词条、记录引用位置并同步到词库。运行时沿用 `i18next` 的原生配置处理语言回退、插值和复数。
+
+支持 React 18+。CLI 和可选的服务端入口使用 Node 22.18+ 的 22.x 或 24.11+。无需安装 Next.js、部署示例站或复制管理页面。
 
 ## 安装与自动接入
 
@@ -12,6 +14,53 @@ pnpm exec i18n-ast install-skill
 ```
 
 第二条命令可选，将 Skill 安装到当前项目的 `.agents/skills/i18n-ast-setup`。升级依赖后再次运行该命令，可更新未修改的 0.1.0 版 Skill。遇到本地修改会停止并保留原文件。在该项目的新 Codex 会话中输入 `$i18n-ast-setup 接入国际化`，有在线管理需求时补充“使用 SQLite”。安装命令本身不会修改业务文件或创建路由。
+
+## 项目配置
+
+在使用方根目录创建 `i18n.config.ts`。CLI 自动读取默认导出。Next.js 在 `next.config.ts` 中使用 `import i18n from "./i18n.config"`，再调用 `withI18n(nextConfig, i18n)`。
+
+```ts
+import type { I18nConfig } from "@marvin-season/i18n-ast/next";
+
+export default {
+  sourceLocale: "zh",
+  i18next: {
+    lng: "en",
+    fallbackLng: "zh",
+    react: { useSuspense: false },
+  },
+  locales: { zh: { label: "中文" }, en: { label: "English" } },
+  sqlite: true,
+  dataDir: "data",
+  src: "src",
+  out: "data/messages.json",
+} satisfies I18nConfig;
+```
+
+在客户端组件导入配置，将 `i18next={i18n.i18next}` 传给 `TranslationProvider`。该字段使用原生 `InitOptions`。显式传入的 `initialLocale`、`fallbackLocale` 分别优先于 `lng`、`fallbackLng`。后台词条按 ID 合并到默认命名空间，同名时以后台译文为准。省略 `supportedLngs` 时自动使用合并后的资源语言，便于后台动态新增语种。
+
+原文目前固定为 `zh`，默认访问语言由应用读取 `i18next.lng` 决定。二者都须列入 `locales`。语种可选填 `formatLocale`。配置生效后可直接运行 `i18n-ast scan` 和 `i18n-ast export`。SQLite 模式下，Next.js 加载配置和 CLI 执行时会同步预设，保留后台新增的其他语种。`locales.json.managed` 记录上次预设的语言代码。部署环境可用 `I18N_DATA_DIR` 覆盖数据目录。
+
+## 配置文件中的文案
+
+在扫描目录内用 `msg()` 声明常量，组件渲染时再按当前语言翻译。
+
+```ts
+import { msg } from "@marvin-season/i18n-ast";
+
+export const menus = [
+  { label: msg("首页"), path: "/" },
+  { label: msg("订单", { meaning: "菜单" }), path: "/orders" },
+];
+```
+
+JSON 配置使用同样的声明结构，普通字符串不会被提取。
+
+```json
+[{ "label": { "$msg": "订单", "meaning": "菜单" }, "path": "/orders" }]
+```
+
+在组件中导入其中一份配置，用 `menus.map(item => t(item.label))` 获取译文。插值在渲染时传入，例如 `const greeting = msg("你好，{{name}}")` 配合 `t(greeting, { name })`。词库记录声明位置，相同原文和语义共用一个 ID。扫描支持相对路径和指向扫描目录的 `@/` 直接导入，无法静态追踪的动态表达式会报告错误。
 
 ## 提取与发布
 
