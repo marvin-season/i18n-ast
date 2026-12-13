@@ -39,7 +39,7 @@ async function stop() {
     await closed;
   }
 }
-const source = "国际化演示";
+const source = "词库管理";
 const id = messageId(source);
 const save = (text: string): CatalogAction => ({
   action: "save",
@@ -80,13 +80,18 @@ try {
   const first = await start();
   const synced = await request(first);
   assert.equal(synced.revision, undefined);
-  assert.match(await html(first, "/en"), /已发货/);
+  assert.match(await html(first, "/en"), /Automatic extraction/);
   const english = await request(
     first,
     {
       action: "save",
-      id: messageId("已发货"),
-      draft: { source: "已发货", meaning: "", locale: "en", text: "Shipped" },
+      id: messageId("自动提取词条"),
+      draft: {
+        source: "自动提取词条",
+        meaning: "",
+        locale: "en",
+        text: "Extract strings",
+      },
     },
     synced.editVersion,
   );
@@ -108,12 +113,15 @@ try {
     assert.match(page, /name="description"/);
   }
   assert.match(zh, /<html lang="zh">/);
-  assert.match(zh, /<title>国际化演示<\/title>/);
+  assert.match(zh, /<title>i18n-ast · React 国际化，从原文开始<\/title>/);
   assert.match(zh, /href="\/en"/);
   assert.match(en, /<html lang="en">/);
-  assert.match(en, /<title>Internationalization demo<\/title>/);
+  assert.match(
+    en,
+    /<title>i18n-ast · React i18n starts with your own words<\/title>/,
+  );
   assert.match(en, /href="\/zh"/);
-  assert.match(en, /Shipped/);
+  assert.match(en, /Extract strings/);
   console.log("SSR zh + en OK");
   const initial = await request(first);
   const added = await request(
@@ -144,7 +152,8 @@ try {
     for (const path of ["/it", "/it/examples/cart", "/it/examples/meeting"]) {
       const body = await html(host, path);
       assert.ok(body.includes('lang="it"'));
-      assert.ok(body.includes('href="/it/examples/cart"'));
+      if (path === "/it") assert.ok(body.includes('id="catalog"'));
+      else assert.ok(body.includes('href="/it/examples/cart"'));
       assert.match(body, /Italiano/);
       assert.match(body, /Demo italiana/);
       assert.doesNotMatch(body, /Bozza italiana/);

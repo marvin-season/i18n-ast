@@ -90,7 +90,7 @@ it("uses the selected language and formats totals and local dates across example
   expect(meeting).toContain("Wednesday, December 16, 2026");
 });
 it("uses one live configuration for the admin, SSR, routes and published translations", async () => {
-  const source = "国际化演示";
+  const source = "按版本发布";
   const id = messageId(source);
   const original = readCatalog().catalog.messages[id].translations;
   const save = (text: string) =>
@@ -104,13 +104,13 @@ it("uses one live configuration for the admin, SSR, routes and published transla
   await send({ action: "addLocale", draft: korean });
   expect(JSON.parse(readFileSync(path, "utf8")).ko.label).toBe("한국어");
   expect(renderToStaticMarkup(AdminPage())).toContain('value="ko">한국어');
-  await save("국제화 데모");
+  await save("버전 관리 및 게시");
   expect(readCatalog().catalog.messages[id].translations).toEqual({
     ...original,
-    ko: "국제화 데모",
+    ko: "버전 관리 및 게시",
   });
-  expect(await home()).toContain("다국어 예제");
-  expect(await home()).not.toContain("국제화 데모");
+  expect(await home()).toContain("버전별 게시");
+  expect(await home()).not.toContain("버전 관리 및 게시");
   const published = await send({ action: "publish" });
   expect((await send({ action: "publish" })).revision).toEqual(
     published.revision,
@@ -118,10 +118,10 @@ it("uses one live configuration for the admin, SSR, routes and published transla
   const html = await home();
   expect(html).toContain('<html lang="ko">');
   expect(html).toContain('value="ko" selected="">한국어');
-  expect(html).toContain("국제화 데모");
-  expect(html).toContain("주문 내역");
-  expect(html).toContain("총 3건");
-  expect(html).toContain("결제 대기");
+  expect(html).toContain("버전 관리 및 게시");
+  expect(html).toContain("문구 자동 추출");
+  expect(html).toContain("JSX 구조 유지");
+  expect(html).toContain("홈 문구");
   writeFileSync(path, JSON.stringify({ zh: initial.zh }));
   expect(await home("zh")).not.toContain('value="ko"');
   await expect(home()).rejects.toThrow();
@@ -131,14 +131,14 @@ it("uses one live configuration for the admin, SSR, routes and published transla
     path,
     JSON.stringify({ zh: initial.zh, ko: { label: "한국어" } }),
   );
-  expect(await home()).toContain("국제화 데모");
+  expect(await home()).toContain("버전 관리 및 게시");
   const page = catalogPage(new URLSearchParams({ q: source, locale: "ko" }));
   expect(renderToStaticMarkup(<CatalogAdmin initial={page} />)).toContain(
-    "국제화 데모",
+    "버전 관리 및 게시",
   );
   await save("");
   await send({ action: "publish" });
-  expect(await home()).toContain("다국어 예제");
+  expect(await home()).toContain("버전별 게시");
   expect(readCatalog().catalog.messages[id].translations).toEqual(original);
 });
 
@@ -161,16 +161,16 @@ it("rejects duplicate and invalid locales, unknown targets and broken placeholde
 });
 
 it("clears one translation without changing other languages", async () => {
-  await translate("张三", "ja", "張三");
-  await translate("张三", "en", "Zhang San");
+  await translate("自动提取词条", "ja", "自動抽出");
+  await translate("自动提取词条", "en", "Automatic extraction");
   await send({ action: "publish" });
-  const id = messageId("张三");
+  const id = messageId("自动提取词条");
   const { ja, ...others } = readCatalog().catalog.messages[id].translations;
-  expect(ja).toBe("張三");
+  expect(ja).toBe("自動抽出");
   await send({
     action: "save",
     id,
-    draft: { source: "张三", meaning: "", locale: "ja", text: "" },
+    draft: { source: "自动提取词条", meaning: "", locale: "ja", text: "" },
   });
   await send({ action: "publish" });
   expect(
@@ -192,7 +192,7 @@ it("guards stale writes, merges retries, and rejects removed targets", async () 
   for (const command of [
     save("en", "Other"),
     save("ja", "デモ"),
-    { ...save("ja", "別"), id: messageId("张三") },
+    { ...save("ja", "別"), id: messageId("自动提取词条") },
   ]) {
     const stale = await POST(
       new Request("http://localhost/api/catalog", {
