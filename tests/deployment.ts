@@ -156,8 +156,12 @@ try {
     for (const path of ["/it", "/it/examples/cart", "/it/examples/meeting"]) {
       const body = await html(host, path);
       assert.ok(body.includes('lang="it"'));
-      if (path === "/it") assert.ok(body.includes('id="catalog"'));
-      else assert.ok(body.includes('href="/it/examples/cart"'));
+      if (path === "/it") {
+        const admin = await html(host, "/it/admin");
+        assert.ok(admin.includes('lang="it"'));
+        assert.ok(admin.includes('id="catalog"'));
+        assert.match(admin, /Demo italiana/);
+      } else assert.ok(body.includes('href="/it/examples/cart"'));
       assert.match(body, /Italiano/);
       assert.match(body, /Demo italiana/);
       assert.doesNotMatch(body, /Bozza italiana/);

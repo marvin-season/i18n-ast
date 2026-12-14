@@ -6,7 +6,7 @@
 
 ## GitHub Pages 静态示例
 
-[官网](https://marvin-season.github.io/i18n-ast/) · [在线词库](https://marvin-season.github.io/i18n-ast/?page=/zh#catalog) · [购物车](https://marvin-season.github.io/i18n-ast/?page=/en/examples/cart) · [会议时间](https://marvin-season.github.io/i18n-ast/?page=/zh/examples/meeting)
+[官网](https://marvin-season.github.io/i18n-ast/) · [在线词库](https://marvin-season.github.io/i18n-ast/?page=/zh/admin) · [购物车](https://marvin-season.github.io/i18n-ast/?page=/en/examples/cart) · [会议时间](https://marvin-season.github.io/i18n-ast/?page=/zh/examples/meeting)
 
 推送到 `master` 后，GitHub Actions 自动运行测试、构建静态站点并部署到 Pages。也可以在 Actions 中手动运行 GitHub Pages 工作流。
 
@@ -17,7 +17,7 @@ I18N_ADAPTER=idb pnpm build
 pnpm exec vite preview --outDir out
 ```
 
-将 `out/` 目录的内容作为 GitHub Pages 发布产物。站点使用相对资源路径和 `?page=` 查询参数，支持从仓库子目录直接访问或刷新。旧地址 `?page=/admin` 会跳到 `?page=/zh#catalog`。`I18N_ADAPTER=idb` 可强制使用浏览器存储。
+将 `out/` 目录的内容作为 GitHub Pages 发布产物。站点使用相对资源路径和 `?page=` 查询参数，支持从仓库子目录直接访问或刷新。旧地址 `?page=/admin` 和 `#catalog` 会跳到 `?page=/zh/admin`。`I18N_ADAPTER=idb` 可强制使用浏览器存储。
 
 静态构建使用扫描结果、`catalog/locales.json` 和示例内置译文。初始词库为 v0，页面优先显示已有的内置译文，其余文案显示中文原文。访客新增的语种、译文草稿和发布历史保存在当前浏览器的 IndexedDB 中。发布后，当前页面会读取新版本，其他示例页在下次打开或刷新时读取。更新站点时按词条 ID 合并引用并保留本地编辑。清除站点数据会丢失本地词库。
 
@@ -34,18 +34,18 @@ pnpm i18n-setup
 
 | 页面     | 示例地址               | 可以验证的内容                                         |
 | -------- | ---------------------- | ------------------------------------------------------ |
-| 首页     | `/zh`、`/en`           | 产品介绍、多语言切换、直接编辑首页文案                 |
+| 首页     | `/zh`、`/en`           | 产品介绍、代码示例、多语言切换                         |
 | 购物车   | `/en/examples/cart`    | 商品、数量和货币格式                                   |
 | 会议     | `/zh/examples/meeting` | 日期和时区                                             |
-| 首页词库 | `/zh#catalog`          | 切换首页文案或全部词条、新增语种、编辑、发布、恢复版本 |
+| 词库管理 | `/zh/admin`            | 搜索、筛选、分页、新增语种、编辑、发布、恢复版本       |
 
-首段路径决定本地示例页语言。首页通过下拉框或地球上的问候语切换语言，并同步更新地址。购物车和会议页切换语言时保留当前子路径。直接访问 `/`、`/examples/cart`、`/examples/meeting` 会临时跳转到对应的中文地址，未知语种返回 404。旧地址 `/admin` 会在浏览器中跳到 `/zh#catalog`。本地示例开放 `/api/catalog` 供首页词库读写。
+首段路径决定本地示例页语言。首页通过下拉框或语言名称切换语言，并同步更新地址。点击「词库管理」或「打开词库」进入管理页。购物车和会议页切换语言时保留当前子路径。直接访问 `/`、`/examples/cart`、`/examples/meeting` 会临时跳转到对应的中文地址，未知语种返回 404。静态站的 `?page=/admin` 会跳到 `?page=/zh/admin`。本地示例开放 `/api/catalog` 供管理页读写。
 
 ## 发布第一条译文
 
-1. 在首页点击“翻译本页”，将词库的目标语种选为 English，然后打开“自动提取词条”的编辑表单。
-2. 填入 `Extract strings`，点击“保存词条”保存草稿。点击“发布词库”，核对各语种的变更后确认发布。切换到英文首页查看新译文，中文首页继续显示原文。
-3. 切换到“全部词条”可搜索购物车、会议等页面的文案。修改本地源码后，静态模式重启开发服务，Next.js 模式运行 `pnpm i18n:sync` 同步引用，再用 `pnpm i18n:check` 检查词库是否与源码一致。
+1. 在首页点击“词库管理”，将目标语种选为 English，然后打开“自动提取词条”的编辑表单。
+2. 填入 `Extract strings`，点击“保存词条”保存草稿。点击“发布词库”，核对各语种的变更后确认发布。返回英文首页查看新译文，中文首页继续显示原文。
+3. 在管理页可搜索购物车、会议等页面的文案。修改本地源码后，静态模式重启开发服务，Next.js 模式运行 `pnpm i18n:sync` 同步引用，再用 `pnpm i18n:check` 检查词库是否与源码一致。
 
 ## 存储与部署
 

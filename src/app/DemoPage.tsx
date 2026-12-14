@@ -7,8 +7,9 @@ import {
   type LocalePageProps,
 } from "./page-locales.ts";
 import catalog from "../i18n/generated/messages.json";
-import { getTranslations } from "@marvin-season/i18n-ast/server";
+import { getTranslations, projectStore } from "@marvin-season/i18n-ast/server";
 import { withSiteCopy } from "../site-copy.ts";
+import CatalogPage from "../CatalogPage.tsx";
 
 export type DemoProps = {
   revision: number;
@@ -34,6 +35,29 @@ export default async function renderDemoPage(
       messages={withSiteCopy(messages)}
     >
       <App revision={revision} localeOptions={localeOptions} />
+    </TranslationProvider>
+  );
+}
+
+export async function renderCatalogPage({ params }: LocalePageProps) {
+  const initialLocale = await pageLocale(params);
+  const store = await projectStore();
+  const {
+    revision,
+    messages,
+    locales: localeOptions,
+  } = getTranslations(await getPageCatalog(), catalog);
+  return (
+    <TranslationProvider
+      key={`${revision}:${initialLocale}:${Object.keys(localeOptions).join(",")}`}
+      initialLocale={initialLocale}
+      messages={withSiteCopy(messages)}
+    >
+      <CatalogPage
+        revision={revision}
+        localeOptions={localeOptions}
+        initial={await store.catalogPage()}
+      />
     </TranslationProvider>
   );
 }

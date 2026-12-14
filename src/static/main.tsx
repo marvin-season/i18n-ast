@@ -3,6 +3,7 @@ import { TranslationProvider } from "@marvin-season/i18n-ast";
 import type { ExtractedMessage } from "@marvin-season/i18n-ast/catalog";
 import locales from "../../catalog/locales.json";
 import App from "../App.tsx";
+import CatalogPage from "../CatalogPage.tsx";
 import Cart from "../app/examples/cart/Cart.tsx";
 import Meeting from "../app/examples/meeting/Meeting.tsx";
 import { CatalogRequest } from "../admin/request.ts";
@@ -24,12 +25,16 @@ async function start() {
     const view = await store.read();
     const path = new URLSearchParams(location.search).get("page") || "/zh";
     if (path === "/admin") {
-      location.replace("?page=/zh#catalog");
+      location.replace("?page=/zh/admin");
       return;
     }
-    const [, code, , example] = (path === "/" ? "/zh" : path).split("/");
-    if (!Object.hasOwn(view.locales, code)) {
+    const [, code, section, example] = (path === "/" ? "/zh" : path).split("/");
+    if (!code || !Object.hasOwn(view.locales, code)) {
       location.replace("?page=/zh");
+      return;
+    }
+    if (location.hash === "#catalog" && section !== "admin") {
+      location.replace("?page=/" + code + "/admin");
       return;
     }
     document.documentElement.lang = code;
@@ -49,11 +54,20 @@ async function start() {
           initialLocale={code}
           messages={withSiteCopy(messages)}
         >
-          <Page
-            onPublication={render}
-            revision={view.revision?.version ?? 0}
-            localeOptions={view.locales}
-          />
+          {section === "admin" ? (
+            <CatalogPage
+              initial={view}
+              onPublication={render}
+              revision={view.revision?.version ?? 0}
+              localeOptions={view.locales}
+            />
+          ) : (
+            <Page
+              onPublication={render}
+              revision={view.revision?.version ?? 0}
+              localeOptions={view.locales}
+            />
+          )}
         </TranslationProvider>
       </CatalogRequest.Provider>,
     );

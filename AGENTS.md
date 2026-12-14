@@ -24,7 +24,7 @@
 
 | 范围             | 命令与验收                                                                                                                             |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| 示例开发         | 无项目配置时 `pnpm dev` 启动 Vite，打开 `http://127.0.0.1:3000/?page=/zh#catalog`。源码词条在启动时扫描，新增文案后重启                |
+| 示例开发         | 无项目配置时 `pnpm dev` 启动 Vite，打开 `http://127.0.0.1:3000/?page=/zh`。词库管理在 `?page=/zh/admin`。源码词条在启动时扫描，新增文案后重启 |
 | 存储与管理       | `pnpm test tests/idb.test.ts tests/locales.test.tsx tests/sdk/consumer.test.ts`，覆盖并发、SSR、语种和 CLI                             |
 | 静态构建         | `I18N_ADAPTER=idb pnpm build`，确认生成 `out/`                                                                                         |
 | SDK 或跨模块改动 | `pnpm test`、`pnpm lint`。涉及发布入口、CLI 或 Next.js 时再跑 `pnpm test:package`，在临时目录安装真实 tarball 并验证部署，无需发布 npm |

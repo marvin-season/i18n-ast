@@ -52,7 +52,7 @@ export default function DemoHeader({
             ))}
           </select>
           <Link
-            href="/admin"
+            href={"/" + language + "/admin"}
             className="font-medium text-accent inline-flex min-h-10 items-center justify-center rounded-lg px-3 hover:bg-accent-soft"
           >
             <Trans>词库管理</Trans>

@@ -101,10 +101,6 @@ export default function CatalogAdmin({
   const version = revision?.version ?? home?.revision ?? 0;
   const disabled = busy || loading;
   useEffect(() => {
-    if (!home && location.pathname === "/admin")
-      location.replace("/zh#catalog");
-  }, [home]);
-  useEffect(() => {
     if (!home?.editing || disabled) return;
     const id = messageId(home.editing);
     const message = c.catalog.messages[id];

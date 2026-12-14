@@ -8,6 +8,7 @@ import HomePage from "../src/app/[locale]/page.tsx";
 import CartPage from "../src/app/[locale]/examples/cart/page.tsx";
 import MeetingPage from "../src/app/[locale]/examples/meeting/page.tsx";
 import AdminPage from "../src/app/admin/page.tsx";
+import AdminLocalePage from "../src/app/[locale]/admin/page.tsx";
 import CatalogAdmin from "../src/admin/CatalogAdmin.tsx";
 import RootLayout from "../src/app/[locale]/layout.tsx";
 import type { CatalogAction, CatalogView } from "@marvin-season/i18n-ast/admin";
@@ -121,7 +122,11 @@ it("uses one live configuration for the admin, SSR, routes and published transla
   expect(html).toContain("버전 관리 및 게시");
   expect(html).toContain("문구 자동 추출");
   expect(html).toContain("JSX 구조 유지");
-  expect(html).toContain("홈 문구");
+  expect(html).toContain('href="/ko/admin"');
+  const admin = renderToStaticMarkup(await AdminLocalePage(props("ko")));
+  expect(admin).toContain('id="catalog"');
+  expect(admin).toContain("번역 관리");
+  expect(admin).toContain('href="/ko"');
   const state = (await readCatalog())!;
   delete state.locales.ko;
   await fixture.adapter.compareAndSet(state.editVersion, {
