@@ -23,7 +23,7 @@
         },
         {
           "file": "src/components/home/HomePage.tsx",
-          "line": 146,
+          "line": 152,
           "column": 14
         }
       ],
@@ -61,24 +61,6 @@
           "file": "src/components/admin/CatalogPage.tsx",
           "line": 153,
           "column": 14
-        }
-      ],
-      "archived": false
-    },
-    "m_%5B%22%E4%BF%AE%E6%94%B9%E4%BB%85%E5%9C%A8%E6%9C%AC%E9%A1%B5%E6%9C%89%E6%95%88%EF%BC%8C%E7%A6%BB%E5%BC%80%E6%88%96%E5%88%B7%E6%96%B0%E5%89%8D%E8%AF%B7%E5%AF%BC%E5%87%BA%20JSON%E3%80%82%22%2C%22%22%5D": {
-      "source": "修改仅在本页有效，离开或刷新前请导出 JSON。",
-      "meaning": "",
-      "translations": {
-        "en": "Edits only last on this page. Export JSON before leaving or refreshing.",
-        "ja": "変更はこのページでのみ有効です。移動や再読み込みの前に JSON を出力してください。",
-        "fr": "Les modifications sont temporaires. Exportez le JSON avant de quitter ou d’actualiser la page.",
-        "ko": "수정 사항은 이 페이지에서만 유지됩니다. 이동하거나 새로고침하기 전에 JSON을 내보내세요."
-      },
-      "references": [
-        {
-          "file": "src/components/admin/CatalogPage.tsx",
-          "line": 159,
-          "column": 15
         }
       ],
       "archived": false
@@ -539,7 +521,7 @@
         },
         {
           "file": "src/components/home/HomePage.tsx",
-          "line": 229,
+          "line": 226,
           "column": 14
         }
       ],
@@ -557,7 +539,7 @@
       "references": [
         {
           "file": "src/components/home/HomePage.tsx",
-          "line": 154,
+          "line": 160,
           "column": 15
         }
       ],
@@ -575,7 +557,7 @@
       "references": [
         {
           "file": "src/components/home/HomePage.tsx",
-          "line": 167,
+          "line": 173,
           "column": 18
         }
       ],
@@ -593,7 +575,7 @@
       "references": [
         {
           "file": "src/components/home/HomePage.tsx",
-          "line": 200,
+          "line": 197,
           "column": 16
         }
       ],
@@ -611,7 +593,7 @@
       "references": [
         {
           "file": "src/components/home/HomePage.tsx",
-          "line": 203,
+          "line": 200,
           "column": 16
         }
       ],
@@ -629,7 +611,7 @@
       "references": [
         {
           "file": "src/components/home/HomePage.tsx",
-          "line": 208,
+          "line": 205,
           "column": 16
         }
       ],
@@ -647,7 +629,7 @@
       "references": [
         {
           "file": "src/components/home/HomePage.tsx",
-          "line": 215,
+          "line": 212,
           "column": 14
         }
       ],
@@ -736,6 +718,16 @@
       },
       "references": [
         {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 142,
+          "column": 25
+        },
+        {
+          "file": "src/components/home/LanguageGlobe.tsx",
+          "line": 27,
+          "column": 19
+        },
+        {
           "file": "src/components/LanguageSelect.tsx",
           "line": 18,
           "column": 21
@@ -800,6 +792,12 @@
     "m_%5B%22%E4%BF%9D%E5%AD%98%E5%90%8E%E5%B0%86%E5%86%99%E5%85%A5%E6%9C%AC%E5%9C%B0%20SQLite%EF%BC%8C%E5%BC%80%E5%8F%91%E7%AB%99%E7%82%B9%E4%BC%9A%E8%87%AA%E5%8A%A8%E6%9B%B4%E6%96%B0%E3%80%82%22%2C%22%22%5D": {
       "source": "保存后将写入本地 SQLite，开发站点会自动更新。",
       "meaning": "",
+      "translations": {
+        "en": "Saving writes to the local SQLite database and updates the development site automatically.",
+        "ja": "保存するとローカルの SQLite データベースに書き込まれ、開発サイトが自動的に更新されます。",
+        "fr": "Les modifications enregistrées dans la base SQLite locale sont automatiquement appliquées au site de développement.",
+        "ko": "저장하면 로컬 SQLite 데이터베이스에 기록되고 개발 사이트가 자동으로 업데이트됩니다."
+      },
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
@@ -807,13 +805,25 @@
           "column": 15
         }
       ],
-      "archived": false,
+      "archived": false
+    },
+    "m_%5B%22%E4%BB%85%E4%BE%9B%E6%B5%8B%E8%AF%95%EF%BC%8C%E4%BF%AE%E6%94%B9%E4%B8%8D%E4%BC%9A%E5%9C%A8%E5%AE%98%E7%BD%91%E7%94%9F%E6%95%88%E3%80%82%E7%A6%BB%E5%BC%80%E6%88%96%E5%88%B7%E6%96%B0%E5%89%8D%E8%AF%B7%E5%AF%BC%E5%87%BA%20JSON%E3%80%82%22%2C%22%22%5D": {
+      "source": "仅供测试，修改不会在官网生效。离开或刷新前请导出 JSON。",
+      "meaning": "",
       "translations": {
-        "en": "Saving writes to the local SQLite database and updates the development site automatically.",
-        "ja": "保存するとローカルの SQLite データベースに書き込まれ、開発サイトが自動的に更新されます。",
-        "fr": "Les modifications enregistrées dans la base SQLite locale sont automatiquement appliquées au site de développement.",
-        "ko": "저장하면 로컬 SQLite 데이터베이스에 기록되고 개발 사이트가 자동으로 업데이트됩니다."
-      }
+        "en": "For testing only. Changes won’t affect the live site. Export JSON before leaving or refreshing.",
+        "ja": "テスト専用です。変更は公式サイトに反映されません。移動や再読み込みの前に JSON を出力してください。",
+        "fr": "Test uniquement. Les modifications ne seront pas publiées sur le site. Exportez le JSON avant de quitter ou d’actualiser la page.",
+        "ko": "테스트 전용입니다. 변경 사항은 공식 사이트에 반영되지 않습니다. 이동하거나 새로고침하기 전에 JSON을 내보내세요."
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 159,
+          "column": 15
+        }
+      ],
+      "archived": false
     }
   },
   "revisions": []

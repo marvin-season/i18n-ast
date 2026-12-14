@@ -156,7 +156,7 @@ export default function CatalogPage() {
         <p className="mt-3 text-muted">
           {client
             ? t("保存后将写入本地 SQLite，开发站点会自动更新。")
-            : t("修改仅在本页有效，离开或刷新前请导出 JSON。")}
+            : t("仅供测试，修改不会在官网生效。离开或刷新前请导出 JSON。")}
         </p>
         {!edit && error && (
           <p role="alert" className="text-red-700">

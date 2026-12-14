@@ -28,3 +28,16 @@
     @apply opacity-50;
   }
 }
+
+@theme {
+  --animate-orbit-signal: orbit-signal 1.25s ease-in-out both;
+
+  @keyframes orbit-signal {
+    from {
+      stroke-dashoffset: 0.07;
+    }
+    to {
+      stroke-dashoffset: -1;
+    }
+  }
+}

@@ -8,14 +8,14 @@ import {
   Check,
   Copy,
   GitBranch,
+  Languages,
   LibraryBig,
   ScanText,
   Terminal,
 } from "lucide-react";
 import { msg, Trans, useTranslation } from "@marvin-season/i18n-ast";
-import { basePath, sitePath } from "../../lib/site/paths.ts";
-import locales from "../../../catalog/locales.json";
-import LanguageSelect from "../LanguageSelect.tsx";
+import { sitePath } from "../../lib/site/paths.ts";
+import LanguageGlobe from "./LanguageGlobe.tsx";
 import Playground from "./Playground.tsx";
 
 const repo = "https://github.com/marvin-season/i18n-ast";
@@ -137,7 +137,13 @@ export default function HomePage() {
           >
             GitHub <ArrowUpRight size={14} />
           </a>
-          <LanguageSelect locales={locales} />
+          <a
+            href="#languages"
+            aria-label={t("语言")}
+            className="grid size-10 shrink-0 place-items-center rounded-md hover:text-accent lg:hidden"
+          >
+            <Languages size={18} />
+          </a>
           <a
             href={admin}
             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent-soft px-3 text-center text-accent hover:bg-blue-100 sm:px-4"
@@ -169,16 +175,7 @@ export default function HomePage() {
               <Install />
             </div>
           </div>
-          <div className="mx-auto w-full max-w-md lg:max-w-none">
-            <img
-              src={basePath + "/globe.png"}
-              fetchPriority="high"
-              width={1360}
-              height={880}
-              alt=""
-              className="w-full lg:scale-115"
-            />
-          </div>
+          <LanguageGlobe />
         </section>
         <section className="grid gap-8 border-t border-line py-10 sm:py-14 md:grid-cols-3 lg:gap-16">
           {features.map((feature) => (

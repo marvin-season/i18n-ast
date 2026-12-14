@@ -38,6 +38,12 @@ it("renders the scanned catalog in the landing page, editor and JSX preview", ()
     );
     expect(html).toContain('href="/' + locale + '/admin/"');
     expect(html).toContain(tables[locale][id] ?? "词库管理");
+    const globe = html.split('id="languages"')[1]?.split("</nav>")[0];
+    expect(globe).toContain('lang="' + locale + '" aria-current="page"');
+    for (const [code, option] of Object.entries(locales)) {
+      expect(globe).toContain(option.label);
+      if (code !== locale) expect(globe).toContain('href="/' + code + '/"');
+    }
     if (locale === "en") {
       expect(html).toContain("in your words");
       expect(html).toMatch(
