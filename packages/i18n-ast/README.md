@@ -156,7 +156,7 @@ export default {
 
 ## 可选的持久化词库
 
-宿主提供 `CatalogAdapter`，自行选择数据库、表结构和连接方式。从 `@marvin-season/i18n-ast/server` 或浏览器可用的 `@marvin-season/i18n-ast/admin` 导入 `CatalogAdapter`、`CatalogState` 和 `createCatalogStore`。
+宿主实现 `CatalogAdapter` 的两个方法，可以接入 MySQL、Redis 或第三方服务。SDK 负责词条 CRUD、校验、分页、发布和恢复。从 `@marvin-season/i18n-ast/server` 或浏览器可用的 `@marvin-season/i18n-ast/admin` 导入 `CatalogAdapter`、`CatalogState` 和 `createCatalogStore`。
 
 ```ts
 interface CatalogAdapter {
@@ -168,15 +168,83 @@ interface CatalogAdapter {
 - `read()` 读取一致的完整快照。仅在尚未初始化时返回 undefined，读取失败应抛错。快照包含 catalog（词条、引用、草稿和历史发布）和 editVersion。语种由配置提供，通过 store.read().then(view => view.locales) 读取。
 - `compareAndSet` 需要原子操作。expected 为 undefined 时仅允许首次插入，否则只在当前 editVersion 等于 expected 时写入整个 next。成功返回 true，版本冲突返回 false，其他错误直接抛出。使用 next 自带的 editVersion，避免二次递增。发布版本和编辑版本分别计数。
 - 直接注入时调用 `const store = createCatalogStore(adapter, locales)`。Node 也可调用 `const store = await projectStore()`，和 CLI 共用项目根目录的 `i18n.config.ts`。可用 `I18N_CONFIG` 指定配置路径。配置由 Node 直接加载，请随服务部署配置及依赖，使用完整导入扩展名，避免顶层 await 和客户端导入存储代码。
-- 配置 adapter 后依次执行 scan、check、publish、export。显式传 `--catalog` 可切回文件流程。
+- 配置 adapter 后执行 `pnpm exec i18n-ast scan`，将源码词条同步到存储。随后可从运营后台编辑并发布。按请求调用 `getTranslations(await store.read())` 即可读取最新发布版本，无需导出或重新部署。静态站使用构建时的资源，需要重新构建。显式传 `--catalog` 可切回文件流程。
+
+### 挂载内置接口
+
+在支持服务端路由的 Next.js 项目中，按上文配置 adapter，再创建 `src/app/api/catalog/route.ts`。宿主决定路径和访问控制，无需再实现词条 CRUD。
+
+```ts
+import { catalogHandlers } from "@marvin-season/i18n-ast/server";
+
+export const { GET, POST } = catalogHandlers;
+```
+
+未配置 adapter 时，以上接口返回 404，保持默认 JSON 流程。也可以直接导出 `createCatalogStore(adapter, locales).catalogHandlers` 中的 GET 和 POST。其他框架可以用标准 Request 和 Response 对接这两个处理器。
+
+### 自定义运营界面
+
+从浏览器入口创建客户端，接口地址使用宿主实际挂载路径。以下函数展示列表、编辑与发布，界面可分别绑定到查询、保存和确认发布操作。
+
+```ts
+import { createCatalogClient, CatalogRequestError } from "@marvin-season/i18n-ast/admin";
+
+const client = createCatalogClient("/api/catalog");
+const query = { locale: "en", size: 20 } as const;
+const page = await client.list(query);
+const rows = page.paging.ids.map(id => ({ id, ...page.messages[id] }));
+
+async function openEditor(id: string) {
+  const { message, editVersion } = await client.get(id);
+  const { source, meaning } = message;
+  return {
+    text: message.translations[query.locale] ?? "",
+    async save(text: string) {
+      try {
+        return await client.update(
+          id, { source, meaning, locale: query.locale, text }, editVersion, query,
+        );
+      } catch (error) {
+        if (error instanceof CatalogRequestError && error.status === 409) {
+          return { draft: text, latest: await client.get(id) };
+        }
+        throw error;
+      }
+    },
+  };
+}
+
+async function review() {
+  const preview = await client.preview();
+  return {
+    rows: preview.rows,
+    confirm: () => client.publish(preview.editVersion, query),
+  };
+}
+```
+
+写操作使用打开编辑器或预览时的 `editVersion`，返回更新后的列表页。可将当前查询条件作为最后一个参数传给写操作。收到 409 时让用户核对新旧值，避免自动覆盖。客户端还接受第二个参数 `(url, init) => Promise<Response>`，可接入宿主请求封装。
+
+| 客户端方法 | 用途 |
+| --- | --- |
+| `list(query)`、`get(id)` | 搜索、分页、按 ID 查询单条详情与编辑版本 |
+| `create(draft, editVersion)`、`update(id, draft, editVersion)` | 新增或更新一个语种的草稿。draft 包含 source、meaning、locale、text，空译文表示清除 |
+| `delete(id, editVersion)`、`archive(id, editVersion)`、`restore(id, editVersion)` | 管理没有源码引用的词条。有引用的原文由源码维护 |
+| `candidates(id, locale)` | 查询相似译文 |
+| `preview(version?)`、`publish(editVersion)`、`release(version, editVersion)` | 预览当前变更或指定历史版本、发布、恢复历史快照 |
+
+`CatalogClient`、`CatalogDraft`、`CatalogEntry`、`CatalogQuery` 和 `CatalogPage` 均由 `/admin` 导出。语种只能从配置读取。
+
+### 服务端 API
 
 | 接口 | 用途 |
 | --- | --- |
 | getTranslations(await store.read(), resources) | 获取语种、最新发布译文和版本。可选的导出资源提供原文及固定版本 |
 | store.sync(sources) | 合并源码扫描结果，保留草稿与历史 |
+| store.getEntry(id) | 查询单条记录及当前编辑版本，找不到时返回 undefined |
 | store.catalogPage(params) | 分页读取草稿、引用和 editVersion，参数为 URLSearchParams |
 | store.executeCatalogAction(command, editVersion) | 保存、归档、恢复、删除、发布或重新发布历史版本，返回写入后的状态 |
 | store.previewPublication(version) | 预览发布差异 |
-| store.catalogHandlers.GET / POST | 处理标准 Request 并返回 Response。GET 支持 locale、q、filter、page、size、preview、target、candidates。POST 使用 JSON 传入 `{ command, editVersion }`，冲突返回 409 |
+| store.catalogHandlers.GET / POST | 处理标准 Request 并返回 Response。GET 支持 id、locale、q、filter、page、size、preview、target、candidates。POST 使用 JSON 传入 `{ command, editVersion }`，冲突返回 409 |
 
 `/server` 也直接导出按项目配置加载的 catalogHandlers。发生编辑冲突后刷新数据再确认操作。宿主提供管理 UI、路由和访问控制。`/admin` 子入口导出类型及预览工具，`/core` 提供 messageId、msg 和 validateTranslation。工具层可使用 `/catalog`、`/extract` 和 `/resources`。

@@ -19,7 +19,8 @@ description: 为 React 或 Next.js 项目安装和接入 i18n-ast，配置源码
 2. 用 TranslationProvider 包裹组件，传入 messagesFromCatalog 的结果或服务端 getTranslations(await store.read()) 的 messages。使用原生选项时传 i18next 属性。配置含函数时从客户端导入。
 3. Next.js 使用 withI18n 包裹现有配置，有项目配置时传第二个参数。带变量的 Trans 需要前置转换。其他构建工具参考包 README 的 loader 和 transformTrans 示例。
 4. 使用路径语种时，读取 [locale] 的异步 params，核对当前语种表。让页面 lang、initialLocale、导航和语言切换使用相同代码，保留子路径。不要用 Cookie 覆盖显式路径。保留管理和 API 的独立路径。
-5. 需要管理功能时复用 /server 的 catalogHandlers 或 await projectStore() 返回的操作函数。管理 UI 和权限控制由宿主实现。不要在浏览器导入 Node 接口。
+5. 需要持久化管理时由宿主提供 adapter 并运行 scan。服务端路由导出 /server 的 catalogHandlers.GET 和 POST，或直接使用 createCatalogStore(adapter, locales).catalogHandlers。未配置 adapter 时项目接口返回 404。
+6. 自定义管理界面使用 /admin 的 createCatalogClient(接口地址)。list、get、create、update、delete、archive、restore 和 candidates 用于管理词条，preview、publish 和 release 用于发布与恢复。提交编辑时使用读取记录时的 editVersion，发布时使用预览的 editVersion。遇到 409 时保留用户输入并核对最新值。管理 UI 和访问控制由宿主实现。不要在浏览器导入 Node 接口。
 
 ## 验收
 

@@ -1,9 +1,9 @@
 import { createRequire } from "node:module";
 import type { NextConfig } from "next";
-import { configure, type I18nConfig } from "./project.ts";
-export type { I18nConfig } from "./project.ts";
+import { configure, type I18nConfig } from "../server/project.ts";
+export type { I18nConfig } from "../server/project.ts";
 
-const loader = createRequire(import.meta.url).resolve("../loader.cjs");
+const loader = createRequire(import.meta.url).resolve("../../loader.cjs");
 
 export function withI18n(
   config: NextConfig = {},

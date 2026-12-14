@@ -3,7 +3,7 @@ import {
   messageId,
   validateTranslation,
   type TranslationTable,
-} from "./message.ts";
+} from "../core/message.ts";
 
 const referenceSchema = z.strictObject({
   file: z.string().min(1),

@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslation as useReactTranslation } from "react-i18next";
-const defaultLocale = "zh";
-import { messageId, type MessageDescriptor } from "./message.ts";
+import { defaultLocale } from "../core/config.ts";
+import { messageId, type MessageDescriptor } from "../core/message.ts";
 
 type TextValue = string | number | boolean | null | undefined;
 

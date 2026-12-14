@@ -3,8 +3,8 @@
 import { createInstance, type InitOptions, type Resource } from "i18next";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
-const defaultLocale = "zh";
-import { pluralForms, type TranslationTable } from "./message.ts";
+import { defaultLocale } from "../core/config.ts";
+import { pluralForms, type TranslationTable } from "../core/message.ts";
 
 function expand(table: TranslationTable = {}, separator = "_") {
   const result: TranslationTable = {};

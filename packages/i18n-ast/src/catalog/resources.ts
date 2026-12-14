@@ -1,5 +1,5 @@
-import type { Catalog, ExtractedMessage } from "./catalog.ts";
-import type { TranslationTable } from "./message.ts";
+import type { Catalog, ExtractedMessage } from "./index.ts";
+import type { TranslationTable } from "../core/message.ts";
 
 export function resourcesFor(
   catalog: Catalog,

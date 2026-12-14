@@ -1,4 +1,4 @@
-import { defaultLocale, type LocaleOptions } from "./config.ts";
+import { defaultLocale, type LocaleOptions } from "../core/config.ts";
 
 function canonicalLocale(value: string) {
   try {

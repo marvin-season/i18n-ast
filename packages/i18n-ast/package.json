@@ -7,30 +7,29 @@
   "version": "0.1.1",
   "type": "module",
   "files": [
-    "dist/*.js",
-    "dist/*.d.ts",
+    "dist",
     "loader.cjs",
     "bin.js",
     "skills"
   ],
   "exports": {
-    ".": "./dist/index.js",
-    "./core": "./dist/message.js",
-    "./catalog": "./dist/catalog.js",
-    "./extract": "./dist/extract.js",
-    "./resources": "./dist/resources.js",
+    ".": "./dist/react/index.js",
+    "./core": "./dist/core/message.js",
+    "./catalog": "./dist/catalog/index.js",
+    "./extract": "./dist/extract/index.js",
+    "./resources": "./dist/catalog/resources.js",
     "./loader": "./loader.cjs",
-    "./admin": "./dist/admin.js",
-    "./server": "./dist/server.js",
-    "./next": "./dist/next.js"
+    "./admin": "./dist/admin/index.js",
+    "./server": "./dist/server/index.js",
+    "./next": "./dist/next/index.js"
   },
-  "types": "./dist/index.d.ts",
+  "types": "./dist/react/index.d.ts",
   "bin": {
     "i18n-ast": "bin.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "prepack": "tsc -p tsconfig.json"
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json",
+    "prepack": "npm run build"
   },
   "engines": {
     "node": "^22.18.0 || >=24.11.0"

@@ -13,8 +13,8 @@ import {
   messageId,
   placeholderPattern,
   validateTranslation,
-} from "./message.ts";
-import type { RichPart } from "./rich-message.ts";
+} from "../core/message.ts";
+import type { RichPart } from "../core/rich-message.ts";
 
 function renderValue(value: ReactNode) {
   return typeof value === "boolean" ? String(value) : (value ?? "");

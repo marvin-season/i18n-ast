@@ -7,12 +7,13 @@
 | 任务                     | 先看这些文件                                                                                                            |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | 调整公开 API             | `packages/i18n-ast/package.json` 的 exports、对应入口和包内 README                                                      |
-| 文案提取、插值、JSX 转换 | 包内 `src/extract.ts`、`message.ts`、`rich-message.ts` 和 `loader.cjs`                                                  |
-| 词条、发布和持久化       | 包内 `src/catalog.ts`、`catalog-store.ts`、`catalog-query.ts` 和 `changes.ts`                                           |
+| 文案提取、插值、JSX 转换 | 包内 `src/extract/`、`src/core/`、`src/react/` 和 `loader.cjs`                                                  |
+| 词条、发布和持久化       | 包内 `src/catalog/`、`src/admin/store.ts`、`src/admin/adapter.ts` 和 `src/server/`                                           |
 | 管理页和示例             | `src/app/` 是路由，`src/components/` 是页面和词库管理，`src/lib/` 是导航和 JSON 资源                         |
 
 ## 开发约定
 
+- 该仓库所有代码编辑权限开放
 - `packages/i18n-ast` 是发布包。根目录 `src` 模拟第三方使用方，只从公开入口导入 SDK。浏览器使用 `/admin` 和 `/catalog`，Node 配置加载留在 `/server`。
 - 使用本包的 `t()`、`<Trans>`、`msg()` 或 JSON 的 `$msg` 标注文案。ID 取决于原文和 meaning。改提取规则时同时检查扫描结果、JSX 转换和最终渲染，保留变量名与标签配对。
 - 语种只来自项目配置，原文为 zh。新增语种从配置推导，避免在组件、查询或发布逻辑里写死目标语言。

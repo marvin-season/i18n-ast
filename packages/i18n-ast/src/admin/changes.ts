@@ -1,4 +1,4 @@
-import type { CatalogView } from "./catalog-view.ts";
+import type { CatalogView } from "./types.ts";
 
 type Detail = {
   id: string;
@@ -15,7 +15,7 @@ export function preview(
   target?: CatalogView["revision"],
 ) {
   const published = revision?.translations ?? {};
-  const codes = Object.keys(locales).filter(code => code !== "zh");
+  const codes = Object.keys(locales).filter((code) => code !== "zh");
   return codes.map((code) => {
     const previous = published[code] ?? {};
     const details: Detail[] = [];

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { CatalogAdapter } from "./catalog-store.ts";
+import type { CatalogAdapter } from "../admin/adapter.ts";
 import { z } from "zod";
 import type { InitOptions } from "i18next";
 

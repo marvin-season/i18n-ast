@@ -7,4 +7,4 @@ export {
   validateTranslation,
   type MessageDescriptor,
   type TranslationTable,
-} from "./message.ts";
+} from "../core/message.ts";

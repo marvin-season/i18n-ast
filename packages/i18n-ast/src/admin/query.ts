@@ -1,10 +1,10 @@
 import { publicationChanges } from "./changes.ts";
-import type { CatalogView } from "./catalog-view.ts";
+import type { CatalogPage, CatalogView } from "./types.ts";
 
 export function queryPage(
   view: CatalogView,
   params = new URLSearchParams(),
-): CatalogView {
+): CatalogPage {
   const targets = Object.keys(view.locales).filter((code) => code !== "zh");
   const selected = params.get("locale") ?? "";
   const locale = targets.includes(selected) ? selected : (targets[0] ?? "");

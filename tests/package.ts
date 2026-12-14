@@ -31,6 +31,10 @@ try {
   const [archive] = readdirSync(cwd);
   for (const path of [
     "src",
+    "tests/fixture.ts",
+    "tests/sdk/management.test.ts",
+    "tests/sdk/consumer.test.ts",
+    "tests/sdk/extraction.test.ts",
     "catalog/locales.json",
     "catalog.json",
     "public",
@@ -52,11 +56,12 @@ try {
         "@marvin-season/i18n-ast": `file:./${archive}`,
       },
       devDependencies,
-      scripts: { build: scripts.build },
+      scripts: { build: scripts.build, test: scripts.test },
     }),
   );
   for (const args of [
     ["install", "--prefer-offline", "--no-audit", "--no-fund"],
+    ["run", "test"],
     ["run", "build"],
   ]) {
     execFileSync("npm", args, { cwd, env, stdio: "inherit" });
