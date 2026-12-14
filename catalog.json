@@ -13,12 +13,12 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 75,
+          "line": 132,
           "column": 15
         },
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 89,
+          "line": 146,
           "column": 51
         },
         {
@@ -41,7 +41,7 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 82,
+          "line": 139,
           "column": 38
         }
       ],
@@ -59,7 +59,7 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 96,
+          "line": 153,
           "column": 14
         }
       ],
@@ -77,8 +77,8 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 100,
-          "column": 12
+          "line": 159,
+          "column": 15
         }
       ],
       "archived": false
@@ -95,12 +95,12 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 111,
+          "line": 175,
           "column": 27
         },
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 112,
+          "line": 176,
           "column": 28
         }
       ],
@@ -118,7 +118,7 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 119,
+          "line": 183,
           "column": 25
         },
         {
@@ -141,7 +141,7 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 123,
+          "line": 187,
           "column": 43
         }
       ],
@@ -159,7 +159,7 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 136,
+          "line": 200,
           "column": 14
         }
       ],
@@ -177,7 +177,7 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 141,
+          "line": 205,
           "column": 20
         }
       ],
@@ -195,12 +195,12 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 142,
+          "line": 206,
           "column": 20
         },
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 172,
+          "line": 237,
           "column": 33
         }
       ],
@@ -218,7 +218,7 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 146,
+          "line": 210,
           "column": 16
         }
       ],
@@ -236,8 +236,8 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 183,
-          "column": 24
+          "line": 121,
+          "column": 18
         }
       ],
       "archived": false
@@ -254,7 +254,7 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 191,
+          "line": 261,
           "column": 24
         }
       ],
@@ -272,7 +272,7 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 197,
+          "line": 268,
           "column": 24
         }
       ],
@@ -290,7 +290,7 @@
       "references": [
         {
           "file": "src/components/admin/CatalogPage.tsx",
-          "line": 213,
+          "line": 282,
           "column": 22
         }
       ],
@@ -739,6 +739,78 @@
           "file": "src/components/LanguageSelect.tsx",
           "line": 18,
           "column": 21
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E6%97%A0%E6%B3%95%E8%AF%BB%E5%8F%96%E6%9C%AC%E5%9C%B0%E8%AF%8D%E5%BA%93%EF%BC%8C%E8%AF%B7%E5%88%B7%E6%96%B0%E5%90%8E%E9%87%8D%E8%AF%95%E3%80%82%22%2C%22%22%5D": {
+      "source": "无法读取本地词库，请刷新后重试。",
+      "meaning": "",
+      "translations": {
+        "en": "Could not load the local catalog. Refresh the page and try again.",
+        "ja": "ローカルの翻訳データを読み込めません。ページを再読み込みしてください。",
+        "fr": "Impossible de lire le catalogue local. Actualisez la page et réessayez.",
+        "ko": "로컬 번역 목록을 읽을 수 없습니다. 새로고침 후 다시 시도하세요."
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 83,
+          "column": 16
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%AF%8D%E5%BA%93%E5%B7%B2%E6%9B%B4%E6%96%B0%EF%BC%8C%E8%AF%B7%E5%A4%8D%E5%88%B6%E8%AF%91%E6%96%87%E5%90%8E%E5%88%B7%E6%96%B0%E9%A1%B5%E9%9D%A2%E3%80%82%22%2C%22%22%5D": {
+      "source": "词库已更新，请复制译文后刷新页面。",
+      "meaning": "",
+      "translations": {
+        "en": "The catalog has changed. Copy your translation before refreshing the page.",
+        "ja": "翻訳データが更新されました。訳文をコピーしてからページを再読み込みしてください。",
+        "fr": "Le catalogue a changé. Copiez votre traduction avant d’actualiser la page.",
+        "ko": "번역 목록이 변경되었습니다. 번역문을 복사한 후 페이지를 새로고침하세요."
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 123,
+          "column": 18
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%86%99%E5%85%A5%E6%9C%AC%E5%9C%B0%E8%AF%8D%E5%BA%93%E5%A4%B1%E8%B4%A5%EF%BC%8C%E8%AF%B7%E9%87%8D%E8%AF%95%E3%80%82%22%2C%22%22%5D": {
+      "source": "写入本地词库失败，请重试。",
+      "meaning": "",
+      "translations": {
+        "en": "Could not save to the local catalog. Try again.",
+        "ja": "ローカルの翻訳データを保存できません。もう一度お試しください。",
+        "fr": "Impossible d’enregistrer le catalogue local. Réessayez.",
+        "ko": "로컬 번역 목록에 저장하지 못했습니다. 다시 시도하세요."
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 124,
+          "column": 21
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E4%BF%9D%E5%AD%98%E5%90%8E%E5%B0%86%E5%86%99%E5%85%A5%E6%9C%AC%E5%9C%B0%20catalog.json%EF%BC%8C%E5%BC%80%E5%8F%91%E7%AB%99%E7%82%B9%E4%BC%9A%E8%87%AA%E5%8A%A8%E6%9B%B4%E6%96%B0%E3%80%82%22%2C%22%22%5D": {
+      "source": "保存后将写入本地 catalog.json，开发站点会自动更新。",
+      "meaning": "",
+      "translations": {
+        "en": "Saving writes to the local catalog.json file and updates the development site automatically.",
+        "ja": "保存するとローカルの catalog.json に書き込まれ、開発サイトが自動的に更新されます。",
+        "fr": "Les modifications enregistrées dans le fichier local catalog.json sont automatiquement appliquées au site de développement.",
+        "ko": "저장하면 로컬 catalog.json 파일에 기록되고 개발 사이트가 자동으로 업데이트됩니다."
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 158,
+          "column": 15
         }
       ],
       "archived": false

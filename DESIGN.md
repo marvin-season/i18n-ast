@@ -38,11 +38,15 @@ flowchart LR
     Resources --> Static[静态站]
     File --> Editor[官网词库编辑器]
     Editor --> Download[下载 JSON]
+    Editor -->|仅本地开发| API[SDK 管理接口]
+    API --> Adapter[文件适配器] --> File
 ```
 
 [合并规则](packages/i18n-ast/src/catalog/index.ts) 保留同 ID 译文。曾经有引用的词条失去所有引用后归档，再次出现时恢复。文件模式直接读取活跃词条的 translations。本站的 [Provider](src/lib/site/provider.tsx) 和静态路由共用 [语种配置](catalog/locales.json)。原文为 zh，未配置的语种不会根据词库数据自动添加。
 
-首页的 [示例](src/components/home/Playground.tsx) 使用独立的 TranslationProvider 调整预览语言。[管理页](src/components/admin/CatalogPage.tsx) 在内存中校验和编辑译文。导出后用下载文件更新项目词库并重新构建。
+首页的 [示例](src/components/home/Playground.tsx) 使用独立的 TranslationProvider 调整预览语言。[管理页](src/components/admin/CatalogPage.tsx) 在静态部署中使用内存编辑和 JSON 导出。
+
+本地开发时，[Next 配置](next.config.ts) 额外识别 [route.mts](src/app/api/catalog/route.mts)，将 `/api/catalog/` 接到 SDK。编辑前读取最新词条和 editVersion，保存时通过客户端提交。CLI 和开发路由共用 [文件适配器](scripts/catalog-file.ts)，通过排他创建临时文件、核对版本和原子替换来更新 `catalog.json`。版本和文件摘要保存在 `catalog.json.local`，手动修改文件也会使旧版本失效。开发站点直接读取最新译文，无需发布快照。
 
 ## 可选持久化
 

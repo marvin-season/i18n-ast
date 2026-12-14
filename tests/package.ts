@@ -32,6 +32,9 @@ try {
   for (const path of [
     "src",
     "tests/fixture.ts",
+    "tests/catalog-file.test.ts",
+    "i18n.config.ts",
+    "scripts/catalog-file.ts",
     "tests/sdk/management.test.ts",
     "tests/sdk/consumer.test.ts",
     "tests/sdk/extraction.test.ts",
@@ -68,6 +71,8 @@ try {
   }
   if (!existsSync(join(cwd, "out/index.html")))
     throw new Error("静态构建未生成 out/index.html");
+  if (existsSync(join(cwd, "out/api/catalog")))
+    throw new Error("静态站不应包含本地词库接口");
   const home = readFileSync(join(cwd, "out/en/index.html"), "utf8");
   const admin = readFileSync(join(cwd, "out/en/admin/index.html"), "utf8");
   if (

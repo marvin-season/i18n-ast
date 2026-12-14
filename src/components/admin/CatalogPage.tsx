@@ -4,15 +4,23 @@ import { useState } from "react";
 import { ArrowLeft, Download, Search } from "lucide-react";
 import { useTranslation } from "@marvin-season/i18n-ast";
 import {
+  CatalogRequestError,
+  createCatalogClient,
+} from "@marvin-season/i18n-ast/admin";
+import {
   saveMessage,
   serializeCatalog,
   type Catalog,
 } from "@marvin-season/i18n-ast/catalog";
 import catalog from "../../../catalog.json";
 import locales from "../../../catalog/locales.json";
-import { sitePath } from "../../lib/site/paths.ts";
+import { basePath, sitePath } from "../../lib/site/paths.ts";
 import LanguageSelect from "../LanguageSelect.tsx";
 
+const client =
+  process.env.NODE_ENV === "development"
+    ? createCatalogClient(basePath + "/api/catalog/")
+    : undefined;
 const targets = Object.entries(locales).filter(([code]) => code !== "zh");
 const cls = String.raw;
 const field = cls`min-h-10 rounded-lg border border-line bg-white px-3 py-2 text-sm`;
@@ -30,7 +38,12 @@ function download(data: Catalog) {
 
 export default function CatalogPage() {
   const { language, t } = useTranslation();
-  const [data, setData] = useState<Catalog>(catalog as Catalog);
+  const [snapshot, setSnapshot] = useState<{ base: Catalog; data: Catalog }>();
+  // A hot update replaces the imported catalog, including changes from other tabs.
+  const data =
+    snapshot?.base === catalog ? snapshot.data : (catalog as Catalog);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [locale, setLocale] = useState(
     language === "zh" ? (targets[0]?.[0] ?? "") : language,
   );
@@ -39,34 +52,78 @@ export default function CatalogPage() {
   const [edit, setEdit] = useState<{
     id: string;
     text: string;
-    invalid?: boolean;
+    version?: number;
   }>();
   const search = query.trim().toLowerCase();
   const entries = Object.entries(data.messages).filter(
-    ([, message]) =>
-      !message.archived &&
-      (!missing || !message.translations[locale]) &&
-      [
-        message.source,
-        message.meaning,
-        message.translations[locale],
-        ...message.references.map((ref) => ref.file),
-      ].some((value) => value?.toLowerCase().includes(search)),
+    ([id, message]) =>
+      id === edit?.id ||
+      (!message.archived &&
+        (!missing || !message.translations[locale]) &&
+        [
+          message.source,
+          message.meaning,
+          message.translations[locale],
+          ...message.references.map((ref) => ref.file),
+        ].some((value) => value?.toLowerCase().includes(search))),
   );
 
-  function save() {
-    if (!edit) return;
+  async function beginEdit(id: string) {
+    setBusy(true);
+    setError("");
+    try {
+      const current = await client?.get(id);
+      const message = current?.message ?? data.messages[id];
+      setEdit({
+        id,
+        text: message.translations[locale] ?? "",
+        version: current?.editVersion,
+      });
+    } catch {
+      setError(t("无法读取本地词库，请刷新后重试。"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save() {
+    if (!edit || busy) return;
+    setBusy(true);
+    setError("");
     const message = data.messages[edit.id];
     try {
-      setData(
-        saveMessage(data, edit.id, {
+      let updated: Catalog;
+      if (client) {
+        const page = await client.update(
+          edit.id,
+          {
+            source: message.source,
+            meaning: message.meaning,
+            locale,
+            text: edit.text,
+          },
+          edit.version!,
+          { locale, editing: edit.id },
+        );
+        updated = { ...data, messages: { ...data.messages, ...page.messages } };
+      } else {
+        updated = saveMessage(data, edit.id, {
           ...message,
           translations: { ...message.translations, [locale]: edit.text },
-        }),
-      );
+        });
+      }
+      setSnapshot({ base: catalog as Catalog, data: updated });
       setEdit(undefined);
-    } catch {
-      setEdit({ ...edit, invalid: true });
+    } catch (reason) {
+      const status =
+        reason instanceof CatalogRequestError ? reason.status : undefined;
+      if (!client || status === 422)
+        setError(t("请检查占位符、标签和复数格式。"));
+      else if (status === 409 || status === 410)
+        setError(t("词库已更新，请复制译文后刷新页面。"));
+      else setError(t("写入本地词库失败，请重试。"));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -89,7 +146,7 @@ export default function CatalogPage() {
           <h1 className="text-2xl font-semibold">{t("词库管理")}</h1>
           <button
             className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 text-white hover:bg-accent-hover"
-            disabled={!!edit}
+            disabled={!!edit || busy}
             onClick={() => download(data)}
           >
             <Download size={16} />
@@ -97,10 +154,17 @@ export default function CatalogPage() {
           </button>
         </div>
         <p className="mt-3 text-muted">
-          {t("修改仅在本页有效，离开或刷新前请导出 JSON。")}
+          {client
+            ? t("保存后将写入本地 catalog.json，开发站点会自动更新。")
+            : t("修改仅在本页有效，离开或刷新前请导出 JSON。")}
         </p>
+        {!edit && error && (
+          <p role="alert" className="text-red-700">
+            {error}
+          </p>
+        )}
         <fieldset
-          disabled={!!edit}
+          disabled={!!edit || busy}
           className="flex min-w-0 flex-wrap items-center gap-4 py-6"
         >
           <label className="relative min-w-40 flex-1">
@@ -169,29 +233,36 @@ export default function CatalogPage() {
                 <div>
                   <textarea
                     autoFocus
+                    disabled={busy}
                     aria-label={t("译文")}
                     className={field + " w-full"}
                     rows={3}
                     lang={locale}
                     value={edit.text}
-                    onChange={(event) =>
-                      setEdit({ id, text: event.target.value })
-                    }
+                    onChange={(event) => {
+                      setEdit({ ...edit, text: event.target.value });
+                      setError("");
+                    }}
                   />
-                  {edit.invalid && (
+                  {error && (
                     <p role="alert" className="text-red-700">
-                      {t("请检查占位符、标签和复数格式。")}
+                      {error}
                     </p>
                   )}
                   <div className="flex justify-end gap-4">
                     <button
                       className="min-h-10"
-                      onClick={() => setEdit(undefined)}
+                      disabled={busy}
+                      onClick={() => {
+                        setEdit(undefined);
+                        setError("");
+                      }}
                     >
                       {t("取消")}
                     </button>
                     <button
                       className="min-h-10 font-medium text-accent"
+                      disabled={busy}
                       onClick={save}
                     >
                       {t("保存词条")}
@@ -205,10 +276,8 @@ export default function CatalogPage() {
                   </p>
                   <button
                     className="shrink-0 text-accent hover:underline"
-                    disabled={!!edit || !locale}
-                    onClick={() =>
-                      setEdit({ id, text: message.translations[locale] ?? "" })
-                    }
+                    disabled={!!edit || busy || !locale}
+                    onClick={() => beginEdit(id)}
                   >
                     {t("编辑")}
                   </button>
