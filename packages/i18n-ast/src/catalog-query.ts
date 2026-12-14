@@ -96,10 +96,11 @@ function similarity(a: string, b: string) {
 }
 
 export function suggestions(
-  { messages }: CatalogView,
+  { messages, locales }: CatalogView,
   id: string,
   locale: string,
 ) {
+  if (locale === "zh" || !Object.hasOwn(locales, locale)) return [];
   const current = messages[id];
   if (!current) return [];
   return Object.entries(messages)

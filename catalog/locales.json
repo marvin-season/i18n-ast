@@ -12,11 +12,11 @@
     "formatLocale": "ja-JP"
   },
   "fr": {
-    "label": "Fr",
+    "label": "Français",
     "formatLocale": "fr"
   },
   "ko": {
-    "label": "Ko",
+    "label": "한국어",
     "formatLocale": "ko"
   }
 }

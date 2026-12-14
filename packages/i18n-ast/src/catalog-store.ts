@@ -1,10 +1,6 @@
 import { queryPage, suggestions } from "./catalog-query.ts";
 import { preview } from "./changes.ts";
-import {
-  addLocale,
-  resolveLocales,
-  type LocalePresets,
-} from "./catalog-locales.ts";
+import { resolveLocales, type LocalePresets } from "./catalog-locales.ts";
 import { defaultLocale } from "./config.ts";
 import { z } from "zod";
 import {
@@ -21,9 +17,7 @@ import type { LocaleOptions } from "./config.ts";
 
 export type CatalogState = {
   catalog: Catalog;
-  locales: LocaleOptions;
   editVersion: number;
-  presetCodes?: string[];
 };
 
 export interface CatalogAdapter {
@@ -46,14 +40,6 @@ const commandSchema = z.object({
   editVersion: z.number().int().nonnegative(),
   command: z.discriminatedUnion("action", [
     z.object({
-      action: z.literal("addLocale"),
-      draft: z.object({
-        code: z.string(),
-        label: z.string(),
-        formatLocale: z.string().default(""),
-      }),
-    }),
-    z.object({
       action: z.literal("save"),
       id: id.optional(),
       draft: z.object({
@@ -72,9 +58,12 @@ const commandSchema = z.object({
   ]),
 });
 
-function view({ catalog, locales, editVersion }: CatalogState): CatalogView {
+function view(
+  { catalog, editVersion }: CatalogState,
+  locales: LocaleOptions,
+): CatalogView {
   return {
-    locales,
+    locales: structuredClone(locales),
     editVersion,
     messages: catalog.messages,
     revision: catalog.revisions.at(-1),
@@ -92,7 +81,8 @@ class RemovedTarget extends Error {}
 class InvalidCatalogChange extends Error {}
 
 function change(
-  { catalog, locales }: CatalogState,
+  catalog: Catalog,
+  locales: LocaleOptions,
   command: CatalogAction,
 ): Catalog {
   try {
@@ -111,10 +101,6 @@ function change(
       };
     }
     if (command.action === "publish") return publishCatalog(catalog);
-    if (command.action === "addLocale") {
-      addLocale(locales, command.draft);
-      return catalog;
-    }
     if (command.action === "save") {
       const { source, meaning, locale, text } = command.draft;
       if (
@@ -146,28 +132,24 @@ export function createCatalogStore(
   presets: LocalePresets,
 ) {
   const configured = resolveLocales(presets);
-  const presetCodes = Object.keys(configured);
 
   async function readCatalog() {
     return prepare(await adapter.read());
   }
 
   function prepare(current?: CatalogState): CatalogState {
-    if (!current)
-      return {
-        catalog: { schemaVersion: 2, messages: {}, revisions: [] },
-        locales: { ...configured },
-        editVersion: 0,
-        presetCodes,
-      };
-    const extra = { ...current.locales };
-    for (const code of [...(current.presetCodes ?? []), ...presetCodes])
-      delete extra[code];
-    return { ...current, locales: { ...configured, ...extra }, presetCodes };
+    return {
+      catalog: current?.catalog ?? {
+        schemaVersion: 2,
+        messages: {},
+        revisions: [],
+      },
+      editVersion: current?.editVersion ?? 0,
+    };
   }
 
   async function updateCatalog(
-    apply: (state: CatalogState) => Catalog,
+    apply: (catalog: Catalog) => Catalog,
     expected?: number,
   ) {
     const previous = await adapter.read();
@@ -175,20 +157,15 @@ export function createCatalogStore(
     if (expected !== undefined && expected !== version)
       throw new CatalogConflict();
     const state = prepare(previous);
-    const catalog = apply(state);
+    const catalog = apply(state.catalog);
     if (
       previous &&
       catalog.revisions === previous.catalog.revisions &&
-      JSON.stringify([catalog.messages, state.locales, presetCodes]) ===
-        JSON.stringify([
-          previous.catalog.messages,
-          previous.locales,
-          previous.presetCodes,
-        ])
+      JSON.stringify(catalog.messages) ===
+        JSON.stringify(previous.catalog.messages)
     )
       return state;
     const next = {
-      ...state,
       catalog,
       editVersion: previous || expected !== undefined ? version + 1 : 0,
     };
@@ -198,14 +175,14 @@ export function createCatalogStore(
   }
 
   async function read() {
-    return view(await readCatalog());
+    return view(await readCatalog(), configured);
   }
   async function catalogPage(params?: URLSearchParams) {
     return queryPage(await read(), params);
   }
   async function previewPublication(targetVersion?: number) {
     const data = await readCatalog();
-    const current = view(data);
+    const current = view(data, configured);
     const target = data.catalog.revisions.find(
       (r) => r.version === targetVersion,
     );
@@ -224,7 +201,10 @@ export function createCatalogStore(
     editVersion: number,
   ) {
     const { command } = commandSchema.parse({ command: action, editVersion });
-    return updateCatalog((state) => change(state, command), editVersion);
+    return updateCatalog(
+      (catalog) => change(catalog, configured, command),
+      editVersion,
+    );
   }
 
   async function GET(request: Request) {
@@ -268,7 +248,9 @@ export function createCatalogStore(
         input?.command,
         input?.editVersion,
       );
-      return reply(queryPage(view(next), new URL(request.url).searchParams));
+      return reply(
+        queryPage(view(next, configured), new URL(request.url).searchParams),
+      );
     } catch (error) {
       if (error instanceof z.ZodError)
         return reply({ error: "词库操作参数无效。" }, 400);
@@ -290,8 +272,7 @@ export function createCatalogStore(
     executeCatalogAction,
     catalogHandlers: { GET, POST },
     sync: (sources: Map<string, ExtractedMessage>) =>
-      updateCatalog(({ catalog }) => mergeExtraction(catalog, sources)),
-    updateCatalog: (apply: (catalog: Catalog) => Catalog, expected?: number) =>
-      updateCatalog(({ catalog }) => apply(catalog), expected),
+      updateCatalog((catalog) => mergeExtraction(catalog, sources)),
+    updateCatalog,
   };
 }

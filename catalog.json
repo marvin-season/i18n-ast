@@ -1,0 +1,748 @@
+{
+  "schemaVersion": 2,
+  "messages": {
+    "m_%5B%22%E8%AF%8D%E5%BA%93%E7%AE%A1%E7%90%86%22%2C%22%22%5D": {
+      "source": "词库管理",
+      "meaning": "",
+      "translations": {
+        "en": "Translations",
+        "ja": "翻訳管理",
+        "fr": "Traductions",
+        "ko": "번역 관리"
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 75,
+          "column": 15
+        },
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 89,
+          "column": 51
+        },
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 146,
+          "column": 14
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%BF%94%E5%9B%9E%E9%A6%96%E9%A1%B5%22%2C%22%22%5D": {
+      "source": "返回首页",
+      "meaning": "",
+      "translations": {
+        "en": "Back to home",
+        "ja": "ホームに戻る",
+        "fr": "Retour à l’accueil",
+        "ko": "홈으로"
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 82,
+          "column": 38
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%AF%BC%E5%87%BA%20JSON%22%2C%22%22%5D": {
+      "source": "导出 JSON",
+      "meaning": "",
+      "translations": {
+        "en": "Export JSON",
+        "ja": "JSON を出力",
+        "fr": "Exporter en JSON",
+        "ko": "JSON 내보내기"
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 96,
+          "column": 14
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E4%BF%AE%E6%94%B9%E4%BB%85%E5%9C%A8%E6%9C%AC%E9%A1%B5%E6%9C%89%E6%95%88%EF%BC%8C%E7%A6%BB%E5%BC%80%E6%88%96%E5%88%B7%E6%96%B0%E5%89%8D%E8%AF%B7%E5%AF%BC%E5%87%BA%20JSON%E3%80%82%22%2C%22%22%5D": {
+      "source": "修改仅在本页有效，离开或刷新前请导出 JSON。",
+      "meaning": "",
+      "translations": {
+        "en": "Edits only last on this page. Export JSON before leaving or refreshing.",
+        "ja": "変更はこのページでのみ有効です。移動や再読み込みの前に JSON を出力してください。",
+        "fr": "Les modifications sont temporaires. Exportez le JSON avant de quitter ou d’actualiser la page.",
+        "ko": "수정 사항은 이 페이지에서만 유지됩니다. 이동하거나 새로고침하기 전에 JSON을 내보내세요."
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 100,
+          "column": 12
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E6%90%9C%E7%B4%A2%E8%AF%8D%E6%9D%A1%22%2C%22%22%5D": {
+      "source": "搜索词条",
+      "meaning": "",
+      "translations": {
+        "en": "Search strings",
+        "ja": "項目を検索",
+        "fr": "Rechercher",
+        "ko": "문구 검색"
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 111,
+          "column": 27
+        },
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 112,
+          "column": 28
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E7%9B%AE%E6%A0%87%E8%AF%AD%E7%A7%8D%22%2C%22%22%5D": {
+      "source": "目标语种",
+      "meaning": "",
+      "translations": {
+        "en": "Target language",
+        "ja": "翻訳先",
+        "fr": "Langue cible",
+        "ko": "대상 언어"
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 119,
+          "column": 25
+        },
+        {
+          "file": "src/components/home/Playground.tsx",
+          "line": 51,
+          "column": 25
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E6%9A%82%E6%97%A0%E7%9B%AE%E6%A0%87%E8%AF%AD%E7%A7%8D%22%2C%22%22%5D": {
+      "source": "暂无目标语种",
+      "meaning": "",
+      "translations": {
+        "en": "No target languages",
+        "ja": "翻訳先なし",
+        "fr": "Aucune langue cible",
+        "ko": "대상 언어 없음"
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 123,
+          "column": 43
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%BE%85%E7%BF%BB%E8%AF%91%22%2C%22%22%5D": {
+      "source": "待翻译",
+      "meaning": "",
+      "translations": {
+        "en": "Untranslated",
+        "ja": "未翻訳",
+        "fr": "À traduire",
+        "ko": "미번역"
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 136,
+          "column": 14
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%8E%9F%E6%96%87%20%C2%B7%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%22%2C%22%22%5D": {
+      "source": "原文 · 简体中文",
+      "meaning": "",
+      "translations": {
+        "en": "Source · Simplified Chinese",
+        "ja": "原文 · 簡体字",
+        "fr": "Source · Chinois simplifié",
+        "ko": "원문 · 중국어 간체"
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 141,
+          "column": 20
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%AF%91%E6%96%87%22%2C%22%22%5D": {
+      "source": "译文",
+      "meaning": "",
+      "translations": {
+        "en": "Translation",
+        "ja": "翻訳",
+        "fr": "Traduction",
+        "ko": "번역"
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 142,
+          "column": 20
+        },
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 172,
+          "column": 33
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E6%B2%A1%E6%9C%89%E7%AC%A6%E5%90%88%E7%AD%9B%E9%80%89%E6%9D%A1%E4%BB%B6%E7%9A%84%E8%AF%8D%E6%9D%A1%E3%80%82%22%2C%22%22%5D": {
+      "source": "没有符合筛选条件的词条。",
+      "meaning": "",
+      "translations": {
+        "en": "No matching strings.",
+        "ja": "該当する項目がありません。",
+        "fr": "Aucun résultat.",
+        "ko": "일치하는 문구가 없습니다."
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 146,
+          "column": 16
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%AF%B7%E6%A3%80%E6%9F%A5%E5%8D%A0%E4%BD%8D%E7%AC%A6%E3%80%81%E6%A0%87%E7%AD%BE%E5%92%8C%E5%A4%8D%E6%95%B0%E6%A0%BC%E5%BC%8F%E3%80%82%22%2C%22%22%5D": {
+      "source": "请检查占位符、标签和复数格式。",
+      "meaning": "",
+      "translations": {
+        "en": "Check placeholders, tags and plural forms.",
+        "ja": "変数、タグ、複数形を確認してください。",
+        "fr": "Vérifiez les variables, les balises et les formes plurielles.",
+        "ko": "자리표시자, 태그와 복수형을 확인하세요."
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 183,
+          "column": 24
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%8F%96%E6%B6%88%22%2C%22%22%5D": {
+      "source": "取消",
+      "meaning": "",
+      "translations": {
+        "en": "Cancel",
+        "ja": "キャンセル",
+        "fr": "Annuler",
+        "ko": "취소"
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 191,
+          "column": 24
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E4%BF%9D%E5%AD%98%E8%AF%8D%E6%9D%A1%22%2C%22%22%5D": {
+      "source": "保存词条",
+      "meaning": "",
+      "translations": {
+        "en": "Save string",
+        "ja": "保存",
+        "fr": "Enregistrer",
+        "ko": "문구 저장"
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 197,
+          "column": 24
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E7%BC%96%E8%BE%91%22%2C%22%22%5D": {
+      "source": "编辑",
+      "meaning": "",
+      "translations": {
+        "en": "Edit",
+        "ja": "編集",
+        "fr": "Modifier",
+        "ko": "편집"
+      },
+      "references": [
+        {
+          "file": "src/components/admin/CatalogPage.tsx",
+          "line": 213,
+          "column": 22
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%87%AA%E5%8A%A8%E6%8F%90%E5%8F%96%E8%AF%8D%E6%9D%A1%22%2C%22%22%5D": {
+      "source": "自动提取词条",
+      "meaning": "",
+      "translations": {
+        "en": "Automatic extraction",
+        "ja": "テキストの自動抽出",
+        "fr": "Extraction automatique",
+        "ko": "문구 자동 추출"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 27,
+          "column": 12
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%9C%A8%20JSX%20%E4%B8%AD%E7%9B%B4%E6%8E%A5%E5%86%99%E5%8E%9F%E6%96%87%E3%80%82%E6%89%AB%E6%8F%8F%E6%BA%90%E7%A0%81%E6%97%B6%EF%BC%8Ci18n-ast%20%E4%BC%9A%E6%8F%90%E5%8F%96%E6%96%87%E6%A1%88%E5%B9%B6%E8%AE%B0%E5%BD%95%E6%96%87%E4%BB%B6%E5%92%8C%E8%A1%8C%E5%8F%B7%E3%80%82%22%2C%22%22%5D": {
+      "source": "在 JSX 中直接写原文。扫描源码时，i18n-ast 会提取文案并记录文件和行号。",
+      "meaning": "",
+      "translations": {
+        "en": "Write text directly in JSX. i18n-ast scans your code and records the file and line number for each string.",
+        "ja": "JSX に原文を直接記述します。i18n-ast がコードを解析し、文言ごとにファイル名と行番号を記録します。",
+        "fr": "Écrivez vos textes dans le JSX. i18n-ast repère chaque texte et enregistre son fichier et son numéro de ligne.",
+        "ko": "JSX에 원문을 직접 작성하세요. i18n-ast가 코드를 분석해 문구별 파일과 줄 번호를 기록합니다."
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 28,
+          "column": 13
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E4%BF%9D%E7%95%99%20JSX%20%E7%BB%93%E6%9E%84%22%2C%22%22%5D": {
+      "source": "保留 JSX 结构",
+      "meaning": "",
+      "translations": {
+        "en": "JSX stays intact",
+        "ja": "JSX の構造を維持",
+        "fr": "Structure JSX préservée",
+        "ko": "JSX 구조 유지"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 34,
+          "column": 12
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%AF%91%E8%80%85%E5%8F%AF%E4%BB%A5%E8%B0%83%E6%95%B4%E5%8F%98%E9%87%8F%E3%80%81%E9%93%BE%E6%8E%A5%E5%92%8C%E5%BC%BA%E8%B0%83%E6%96%87%E5%AD%97%E7%9A%84%E9%A1%BA%E5%BA%8F%EF%BC%8C%E7%BB%84%E4%BB%B6%E7%9A%84%E6%A0%B7%E5%BC%8F%E5%92%8C%E4%BA%A4%E4%BA%92%E4%BF%9D%E6%8C%81%E4%B8%8D%E5%8F%98%E3%80%82%22%2C%22%22%5D": {
+      "source": "译者可以调整变量、链接和强调文字的顺序，组件的样式和交互保持不变。",
+      "meaning": "",
+      "translations": {
+        "en": "Translators can move variables, links and emphasis without changing how components look or behave.",
+        "ja": "変数、リンク、強調表現を訳文に合わせて並べ替えても、スタイルや動作は変わりません。",
+        "fr": "Les traducteurs peuvent déplacer variables, liens et passages en gras sans modifier le style ni les interactions.",
+        "ko": "변수, 링크, 강조 문구의 순서를 바꿔도 컴포넌트의 스타일과 동작은 그대로 유지됩니다."
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 35,
+          "column": 13
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E6%8C%89%E7%89%88%E6%9C%AC%E5%8F%91%E5%B8%83%22%2C%22%22%5D": {
+      "source": "按版本发布",
+      "meaning": "",
+      "translations": {
+        "en": "Versioned releases",
+        "ja": "バージョンごとの公開",
+        "fr": "Publication par version",
+        "ko": "버전별 게시"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 41,
+          "column": 12
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%AF%91%E6%96%87%E5%85%88%E4%BF%9D%E5%AD%98%E4%B8%BA%E8%8D%89%E7%A8%BF%EF%BC%8C%E6%A0%B8%E5%AF%B9%E5%90%84%E8%AF%AD%E8%A8%80%E7%9A%84%E5%8F%98%E6%9B%B4%E5%90%8E%E4%B8%80%E8%B5%B7%E5%8F%91%E5%B8%83%E3%80%82%E9%9C%80%E8%A6%81%E6%97%B6%E5%8F%AF%E4%BB%A5%E6%81%A2%E5%A4%8D%E5%8E%86%E5%8F%B2%E7%89%88%E6%9C%AC%E3%80%82%22%2C%22%22%5D": {
+      "source": "译文先保存为草稿，核对各语言的变更后一起发布。需要时可以恢复历史版本。",
+      "meaning": "",
+      "translations": {
+        "en": "Save drafts, review changes across languages and publish them together. Restore a previous version when needed.",
+        "ja": "下書きを保存し、各言語の変更を確認して一括公開。必要に応じて過去のバージョンに戻せます。",
+        "fr": "Enregistrez les brouillons, vérifiez chaque langue et publiez le tout. Vous pouvez restaurer une version antérieure.",
+        "ko": "초안을 저장하고 언어별 변경 사항을 확인한 뒤 한 번에 게시하세요. 필요하면 이전 버전을 복원할 수 있습니다."
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 42,
+          "column": 13
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%B7%B2%E5%A4%8D%E5%88%B6%22%2C%22%22%5D": {
+      "source": "已复制",
+      "meaning": "",
+      "translations": {
+        "en": "Copied",
+        "ja": "コピーしました",
+        "fr": "Copié",
+        "ko": "복사 완료"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 59,
+          "column": 19
+        },
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 74,
+          "column": 23
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%AF%B7%E6%89%8B%E5%8A%A8%E5%A4%8D%E5%88%B6%22%2C%22%22%5D": {
+      "source": "请手动复制",
+      "meaning": "",
+      "translations": {
+        "en": "Copy manually",
+        "ja": "手動でコピーしてください",
+        "fr": "Copiez manuellement",
+        "ko": "직접 복사하세요"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 61,
+          "column": 19
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%A4%8D%E5%88%B6%E5%91%BD%E4%BB%A4%22%2C%22%22%5D": {
+      "source": "复制命令",
+      "meaning": "",
+      "translations": {
+        "en": "Copy command",
+        "ja": "コマンドをコピー",
+        "fr": "Copier la commande",
+        "ko": "명령어 복사"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 72,
+          "column": 21
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%9C%A8%20React%20%E7%BB%84%E4%BB%B6%E9%87%8C%E5%86%99%E5%8E%9F%E6%96%87%EF%BC%8Ci18n-ast%20%E8%87%AA%E5%8A%A8%E6%8F%90%E5%8F%96%E8%AF%8D%E6%9D%A1%E3%80%82%E7%BF%BB%E8%AF%91%E3%80%81%E9%A2%84%E8%A7%88%E5%92%8C%E7%89%88%E6%9C%AC%E5%8F%91%E5%B8%83%EF%BC%8C%E9%83%BD%E5%9C%A8%E8%AF%8D%E5%BA%93%E9%87%8C%E5%AE%8C%E6%88%90%E3%80%82%22%2C%22%22%5D": {
+      "source": "在 React 组件里写原文，i18n-ast 自动提取词条。翻译、预览和版本发布，都在词库里完成。",
+      "meaning": "",
+      "translations": {
+        "en": "Write copy in your React components. i18n-ast extracts the strings so you can translate, preview and publish them in one place.",
+        "ja": "React コンポーネントに原文を書くと、i18n-ast が文言を自動で抽出。翻訳、プレビュー、公開まで辞書で管理できます。",
+        "fr": "Écrivez vos textes dans React. i18n-ast les extrait pour vous permettre de les traduire, de les prévisualiser et de les publier au même endroit.",
+        "ko": "React 컴포넌트에 원문을 쓰면 i18n-ast가 자동으로 추출합니다. 번역부터 미리 보기, 게시까지 한곳에서 관리하세요."
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 92,
+          "column": 23
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22i18n-ast%20%C2%B7%20React%20%E5%9B%BD%E9%99%85%E5%8C%96%E5%B7%A5%E5%85%B7%22%2C%22%22%5D": {
+      "source": "i18n-ast · React 国际化工具",
+      "meaning": "",
+      "translations": {
+        "en": "i18n-ast · Internationalization for React",
+        "ja": "i18n-ast · React 国際化ツール",
+        "fr": "i18n-ast · Internationalisation de React",
+        "ko": "i18n-ast · React 국제화 도구"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 98,
+          "column": 15
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%9C%A8%E7%BA%BF%E7%A4%BA%E4%BE%8B%22%2C%22%22%5D": {
+      "source": "在线示例",
+      "meaning": "",
+      "translations": {
+        "en": "Playground",
+        "ja": "デモ",
+        "fr": "Démo",
+        "ko": "예제"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 129,
+          "column": 14
+        },
+        {
+          "file": "src/components/home/Playground.tsx",
+          "line": 23,
+          "column": 19
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E6%96%87%E6%A1%A3%22%2C%22%22%5D": {
+      "source": "文档",
+      "meaning": "",
+      "translations": {
+        "en": "Docs",
+        "ja": "ドキュメント",
+        "fr": "Documentation",
+        "ko": "문서"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 132,
+          "column": 14
+        },
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 229,
+          "column": 14
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22React%20%E5%9B%BD%E9%99%85%E5%8C%96%EF%BC%8C%3C0%3E%E4%BB%8E%E5%8E%9F%E6%96%87%E5%BC%80%E5%A7%8B%3C%2F0%3E%22%2C%22%22%5D": {
+      "source": "React 国际化，<0>从原文开始</0>",
+      "meaning": "",
+      "translations": {
+        "en": "React i18n<0>in your words</0>",
+        "ja": "原文で始める<0>React の国際化</0>",
+        "fr": "React multilingue<0>avec vos mots</0>",
+        "ko": "원문으로 시작하는<0>React 국제화</0>"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 154,
+          "column": 15
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B%22%2C%22%22%5D": {
+      "source": "快速开始",
+      "meaning": "",
+      "translations": {
+        "en": "Get started",
+        "ja": "始める",
+        "fr": "Démarrer",
+        "ko": "시작하기"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 167,
+          "column": 18
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%AF%95%E7%9D%80%E7%BF%BB%E8%AF%91%E8%BF%99%E4%B8%AA%E7%BD%91%E7%AB%99%22%2C%22%22%5D": {
+      "source": "试着翻译这个网站",
+      "meaning": "",
+      "translations": {
+        "en": "Translate this site",
+        "ja": "このサイトを翻訳してみる",
+        "fr": "Traduisez ce site",
+        "ko": "이 사이트 번역하기"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 200,
+          "column": 16
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%AF%95%E7%94%A8%E8%AF%8D%E5%BA%93%E7%BC%96%E8%BE%91%E5%99%A8%EF%BC%8C%E6%9F%A5%E7%9C%8B%E6%AF%8F%E5%8F%A5%E5%8E%9F%E6%96%87%E5%9C%A8%E6%BA%90%E7%A0%81%E4%B8%AD%E7%9A%84%E4%BD%8D%E7%BD%AE%EF%BC%8C%E4%BF%AE%E6%94%B9%E8%AF%91%E6%96%87%E5%B9%B6%E5%AF%BC%E5%87%BA%20JSON%E3%80%82%22%2C%22%22%5D": {
+      "source": "试用词库编辑器，查看每句原文在源码中的位置，修改译文并导出 JSON。",
+      "meaning": "",
+      "translations": {
+        "en": "Find each string in the source, edit its translation and export the catalog as JSON.",
+        "ja": "原文のソース位置を確認して訳文を編集し、辞書を JSON で出力できます。",
+        "fr": "Repérez chaque texte dans le code, modifiez sa traduction et exportez le catalogue en JSON.",
+        "ko": "원문의 코드 위치를 확인하고 번역을 수정한 뒤 JSON으로 내보내세요."
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 203,
+          "column": 16
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E9%BB%98%E8%AE%A4%E6%8F%90%E5%8F%96%E4%B8%BA%20JSON%EF%BC%8C%E9%9C%80%E8%A6%81%E6%8C%81%E4%B9%85%E5%8C%96%E7%AE%A1%E7%90%86%E6%97%B6%E5%86%8D%E6%8E%A5%E5%85%A5%E8%87%AA%E5%B7%B1%E7%9A%84%E5%AD%98%E5%82%A8%E3%80%82%22%2C%22%22%5D": {
+      "source": "默认提取为 JSON，需要持久化管理时再接入自己的存储。",
+      "meaning": "",
+      "translations": {
+        "en": "Extract to JSON by default. Connect your own storage for persistent editing.",
+        "ja": "標準の出力は JSON です。編集内容を保存するには独自のストレージを接続できます。",
+        "fr": "L’extraction génère du JSON par défaut. Connectez votre stockage pour conserver les modifications.",
+        "ko": "기본 출력은 JSON입니다. 수정 사항을 저장하려면 자체 저장소를 연결하세요."
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 208,
+          "column": 16
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E6%89%93%E5%BC%80%E8%AF%8D%E5%BA%93%22%2C%22%22%5D": {
+      "source": "打开词库",
+      "meaning": "",
+      "translations": {
+        "en": "Open catalog",
+        "ja": "辞書を開く",
+        "fr": "Ouvrir le catalogue",
+        "ko": "사전 열기"
+      },
+      "references": [
+        {
+          "file": "src/components/home/HomePage.tsx",
+          "line": 215,
+          "column": 14
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%AE%9E%E6%97%B6%E9%A2%84%E8%A7%88%22%2C%22%22%5D": {
+      "source": "实时预览",
+      "meaning": "",
+      "translations": {
+        "en": "Live preview",
+        "ja": "プレビュー",
+        "fr": "Aperçu en direct",
+        "ko": "실시간 미리 보기"
+      },
+      "references": [
+        {
+          "file": "src/components/home/Playground.tsx",
+          "line": 48,
+          "column": 12
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E4%BD%A0%E6%9C%89%7B%7Bcount%7D%7D%E6%9D%A1%E6%9C%AA%E8%AF%BB%E6%B6%88%E6%81%AF%22%2C%22%22%5D": {
+      "source": "你有{{count}}条未读消息",
+      "meaning": "",
+      "translations": {
+        "en": "@plural\none You have {{count}} unread message\nother You have {{count}} unread messages",
+        "ja": "未読メッセージは{{count}}件です",
+        "fr": "@plural\none Vous avez {{count}} message non lu\nother Vous avez {{count}} messages non lus",
+        "ko": "읽지 않은 메시지 {{count}}개"
+      },
+      "references": [
+        {
+          "file": "src/components/home/Playground.tsx",
+          "line": 69,
+          "column": 15
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%87%8F%E5%B0%91%22%2C%22%22%5D": {
+      "source": "减少",
+      "meaning": "",
+      "translations": {
+        "en": "Decrease",
+        "ja": "減らす",
+        "fr": "Réduire",
+        "ko": "감소"
+      },
+      "references": [
+        {
+          "file": "src/components/home/Playground.tsx",
+          "line": 78,
+          "column": 27
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E5%A2%9E%E5%8A%A0%22%2C%22%22%5D": {
+      "source": "增加",
+      "meaning": "",
+      "translations": {
+        "en": "Increase",
+        "ja": "増やす",
+        "fr": "Augmenter",
+        "ko": "증가"
+      },
+      "references": [
+        {
+          "file": "src/components/home/Playground.tsx",
+          "line": 87,
+          "column": 27
+        }
+      ],
+      "archived": false
+    },
+    "m_%5B%22%E8%AF%AD%E8%A8%80%22%2C%22%22%5D": {
+      "source": "语言",
+      "meaning": "",
+      "translations": {
+        "en": "Language",
+        "ja": "言語",
+        "fr": "Langue",
+        "ko": "언어"
+      },
+      "references": [
+        {
+          "file": "src/components/LanguageSelect.tsx",
+          "line": 18,
+          "column": 21
+        }
+      ],
+      "archived": false
+    }
+  },
+  "revisions": []
+}

@@ -1,4 +1,4 @@
-import type { LocaleOptions, LocaleDraft } from "./config.ts";
+import type { LocaleOptions } from "./config.ts";
 import type { Catalog } from "./catalog.ts";
 
 export type Candidate = {
@@ -26,7 +26,6 @@ export type CatalogView = {
 };
 
 export type CatalogAction =
-  | { action: "addLocale"; draft: LocaleDraft }
   | {
       action: "save";
       id?: string;

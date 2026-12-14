@@ -15,15 +15,8 @@ export function preview(
   target?: CatalogView["revision"],
 ) {
   const published = revision?.translations ?? {};
-  const codes = new Set([
-    ...Object.keys(published),
-    ...Object.keys(locales).filter((code) => code !== "zh"),
-    ...Object.keys(target?.translations ?? {}),
-  ]);
-  if (!target)
-    for (const message of Object.values(messages))
-      for (const code of Object.keys(message.translations)) codes.add(code);
-  return [...codes].map((code) => {
+  const codes = Object.keys(locales).filter(code => code !== "zh");
+  return codes.map((code) => {
     const previous = published[code] ?? {};
     const details: Detail[] = [];
     let added = 0,

@@ -56,6 +56,7 @@ async function run() {
       const installed = readFileSync(file, "utf8");
       if (installed !== skill) {
         const originalSkills = [
+          "4f88f59b40d1e2f94b9d6758ee0e5484f3da9b9fc8b188648399fa7337a08f14",
           "f3ee0fd555431bd0d57d7131aee6e9aa7e9a61cb2d2e0a13fb33e3877679e87d",
           "0aaa0fe31abe23ab0a60990f4b1aaafd7b4fd4c973147fe097a41fbd2638f289",
         ];
@@ -112,7 +113,7 @@ async function run() {
       const out = values.out ?? "messages.json";
       const locales = values.locales
         ? JSON.parse(readFileSync(values.locales, "utf8"))
-        : (state?.locales ?? config?.locales);
+        : config?.locales;
       if (
         [
           path,

@@ -1,6 +1,6 @@
 # @marvin-season/i18n-ast
 
-在 React 中写原文，扫描源码生成词条，按发布版本提供译文。运行时基于 react-i18next 和 i18next。使用本包的 Hook 和组件，提取器按导入绑定识别调用，直接从 react-i18next 导入的同名函数不会被提取。
+在 React 中写原文，扫描源码生成词条，默认从 JSON 渲染译文。运行时基于 react-i18next 和 i18next。使用本包的 Hook 和组件，提取器按导入绑定识别调用，直接从 react-i18next 导入的同名函数不会被提取。
 
 ## 安装
 
@@ -45,25 +45,29 @@ export function Cart({ count }: { count: number }) {
 pnpm exec i18n-ast scan
 # 编辑 catalog.json 中的 translations，例如 {"en":"{{count}} items"}
 pnpm exec i18n-ast check
-pnpm exec i18n-ast publish
-pnpm exec i18n-ast export --out src/messages.json
 ```
 
-scan 合并引用，check 检查同步状态，publish 保存变化的快照，export 生成运行时资源。用 `--src` 和 `--catalog` 改目录及词库文件。导出时可加 `--locales locales.json` 指定语种，`--revision 0` 只导出原文，正整数选择历史版本。
+`scan` 默认生成或合并 `catalog.json`，保留已有译文。可用 `--src` 和 `--catalog` 修改路径。`check` 校验引用。直接读取文件时无需管理后台、存储适配器或发布步骤。
 
 ```tsx
 import { TranslationProvider } from "@marvin-season/i18n-ast";
-import resources from "./messages.json";
+import { messagesFromCatalog } from "@marvin-season/i18n-ast/resources";
+import catalog from "./catalog.json";
 import { Cart } from "./Cart";
+
+const locales = { zh: { label: "简体中文" }, en: { label: "English" } };
+const messages = messagesFromCatalog(catalog, locales);
 
 export default function App() {
   return (
-    <TranslationProvider initialLocale="en" messages={resources.messages}>
+    <TranslationProvider initialLocale="en" messages={messages}>
       <Cart count={2} />
     </TranslationProvider>
   );
 }
 ```
+
+`messagesFromCatalog` 直接使用活跃词条的 translations，包括尚未发布的修改。需要隔离草稿时使用版本流程。先执行 `pnpm exec i18n-ast publish`，再执行 `pnpm exec i18n-ast export --locales locales.json --out src/messages.json`。导出语种取自项目配置或显式的语种配置文件，未提供配置时仅输出 zh。可用 `--revision` 固定版本。
 
 ## 统一配置
 
@@ -90,7 +94,7 @@ export default {
 } satisfies I18nConfig;
 ```
 
-原文目前固定为 zh。预设须包含 zh 和 i18next.lng 指定的语言。显式 CLI 参数可以覆盖 src 和 out。预设变更在读取时生效，同步时保留管理页新增的其他语种。
+原文目前固定为 zh。预设须包含 zh 和 i18next.lng 指定的语言。显式 CLI 参数可以覆盖 src 和 out。语种仅通过项目配置维护。新增语种后重新加载配置，静态站需要重新构建。管理接口不提供语种增删操作。
 
 将配置的 `i18next` 字段传给 TranslationProvider 的同名属性。它使用原生 InitOptions。initialLocale 和 fallbackLocale 分别优先于 lng 和 fallbackLng。未指定 supportedLngs 时按合并后的资源推导。后台译文按 messageId 合并到默认命名空间，覆盖同 ID 资源。SDK 的 t 使用生成的 ID 查询，不直接按原文键查询。
 
@@ -105,7 +109,7 @@ import i18n from "./i18n.config";
 export default withI18n({}, i18n);
 ```
 
-路由由宿主创建。下面的页面示意放在 src/app/[locale]/page.tsx，Cart 是上面的客户端组件。布局也要使用路径参数设置 html lang。
+路由由宿主创建。以下是配置了持久化 adapter 的示例。页面示意放在 src/app/[locale]/page.tsx，Cart 是上面的客户端组件。布局也要使用路径参数设置 html lang。
 
 ```tsx
 import { notFound } from "next/navigation";
@@ -150,7 +154,7 @@ export default {
 };
 ```
 
-## 在线词库
+## 可选的持久化词库
 
 宿主提供 `CatalogAdapter`，自行选择数据库、表结构和连接方式。从 `@marvin-season/i18n-ast/server` 或浏览器可用的 `@marvin-season/i18n-ast/admin` 导入 `CatalogAdapter`、`CatalogState` 和 `createCatalogStore`。
 
@@ -161,7 +165,7 @@ interface CatalogAdapter {
 }
 ```
 
-- `read()` 读取一致的完整快照。仅在尚未初始化时返回 undefined，读取失败应抛错。快照包含 catalog（词条、引用、草稿和历史发布）、locales、editVersion 和可选的 presetCodes。请完整保存这些字段。
+- `read()` 读取一致的完整快照。仅在尚未初始化时返回 undefined，读取失败应抛错。快照包含 catalog（词条、引用、草稿和历史发布）和 editVersion。语种由配置提供，通过 store.read().then(view => view.locales) 读取。
 - `compareAndSet` 需要原子操作。expected 为 undefined 时仅允许首次插入，否则只在当前 editVersion 等于 expected 时写入整个 next。成功返回 true，版本冲突返回 false，其他错误直接抛出。使用 next 自带的 editVersion，避免二次递增。发布版本和编辑版本分别计数。
 - 直接注入时调用 `const store = createCatalogStore(adapter, locales)`。Node 也可调用 `const store = await projectStore()`，和 CLI 共用项目根目录的 `i18n.config.ts`。可用 `I18N_CONFIG` 指定配置路径。配置由 Node 直接加载，请随服务部署配置及依赖，使用完整导入扩展名，避免顶层 await 和客户端导入存储代码。
 - 配置 adapter 后依次执行 scan、check、publish、export。显式传 `--catalog` 可切回文件流程。
@@ -171,7 +175,7 @@ interface CatalogAdapter {
 | getTranslations(await store.read(), resources) | 获取语种、最新发布译文和版本。可选的导出资源提供原文及固定版本 |
 | store.sync(sources) | 合并源码扫描结果，保留草稿与历史 |
 | store.catalogPage(params) | 分页读取草稿、引用和 editVersion，参数为 URLSearchParams |
-| store.executeCatalogAction(command, editVersion) | 添加语种、保存、归档、恢复、删除、发布或重新发布历史版本，返回写入后的状态 |
+| store.executeCatalogAction(command, editVersion) | 保存、归档、恢复、删除、发布或重新发布历史版本，返回写入后的状态 |
 | store.previewPublication(version) | 预览发布差异 |
 | store.catalogHandlers.GET / POST | 处理标准 Request 并返回 Response。GET 支持 locale、q、filter、page、size、preview、target、candidates。POST 使用 JSON 传入 `{ command, editVersion }`，冲突返回 409 |
 

@@ -14,9 +14,7 @@ export function resourcesFor(
   if (requested !== undefined && requested !== "0" && !snapshot)
     throw new Error(`词库版本 ${requested} 不存在。`);
   const resources: Record<string, TranslationTable> = {};
-  for (const code of Object.keys(
-    locales ?? { zh: {}, ...snapshot?.translations },
-  )) {
+  for (const code of Object.keys(locales ?? { zh: {} })) {
     const table: TranslationTable = {};
     for (const [id, message] of messages) {
       const text =
@@ -34,4 +32,22 @@ export function resourcesFor(
     pinned: requested !== undefined,
     messages: resources,
   };
+}
+
+// File-only projects can render a scanned JSON catalog without a release history.
+export function messagesFromCatalog(
+  catalog: Pick<Catalog, "messages">,
+  locales: Record<string, { label: string }>,
+) {
+  const tables: Record<string, TranslationTable> = {};
+  for (const code of Object.keys(locales)) {
+    const table: TranslationTable = {};
+    for (const [id, entry] of Object.entries(catalog.messages)) {
+      if (entry.archived) continue;
+      const text = code === "zh" ? entry.source : entry.translations[code];
+      if (text) table[id] = text;
+    }
+    tables[code] = table;
+  }
+  return tables;
 }

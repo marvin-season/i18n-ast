@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --color-paper: #f6f8fc;
+  --color-ink: #101522;
+  --color-muted: #535e71;
+  --color-line: #e2e6ee;
+  --color-accent: #2154e4;
+  --color-accent-hover: #123db4;
+  --color-accent-soft: #ebf2ff;
+}
+
+@layer base {
+  body {
+    @apply min-h-dvh bg-paper text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+
+  button:enabled {
+    @apply cursor-pointer;
+  }
+
+  button:disabled {
+    @apply opacity-50;
+  }
+}
