@@ -9,14 +9,6 @@ export default defineConfig({
   base: "./",
   build: { outDir: "out" },
   define: { __SOURCES__: JSON.stringify([...messages]) },
-  resolve: {
-    alias: [
-      {
-        find: /^\.\.?\/navigation\.ts$/,
-        replacement: resolve("src/static/navigation.tsx"),
-      },
-    ],
-  },
   plugins: [
     {
       name: "i18n-trans",

@@ -5,7 +5,7 @@ import type {
   CatalogState,
 } from "@marvin-season/i18n-ast/server";
 
-// Serial test processes share this isolated snapshot across CLI and SSR restarts.
+// Serial test processes share this isolated snapshot.
 function read(): CatalogState | undefined {
   const file = process.env.TEST_CATALOG!;
   return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : undefined;

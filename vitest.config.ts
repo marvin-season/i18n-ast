@@ -6,7 +6,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve("src"),
-      "../i18n/generated/messages.json": resolve("tests/messages.json"),
     },
   },
   plugins: [

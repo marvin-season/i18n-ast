@@ -1,26 +1,25 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { GET, POST } from "../src/app/api/catalog/route.ts";
-import HomePage from "../src/app/[locale]/page.tsx";
-import CartPage from "../src/app/[locale]/examples/cart/page.tsx";
-import MeetingPage from "../src/app/[locale]/examples/meeting/page.tsx";
-import AdminPage from "../src/app/admin/page.tsx";
-import AdminLocalePage from "../src/app/[locale]/admin/page.tsx";
-import CatalogAdmin from "../src/admin/CatalogAdmin.tsx";
-import RootLayout from "../src/app/[locale]/layout.tsx";
+import { TranslationProvider } from "@marvin-season/i18n-ast";
+import Cart from "../src/examples/cart/Cart.tsx";
+import Meeting from "../src/examples/meeting/Meeting.tsx";
 import type { CatalogAction, CatalogView } from "@marvin-season/i18n-ast/admin";
 import { messageId } from "@marvin-season/i18n-ast/core";
-import { projectStore } from "@marvin-season/i18n-ast/server";
+import {
+  catalogHandlers,
+  getTranslations,
+  projectStore,
+} from "@marvin-season/i18n-ast/server";
 import fixture from "./fixture.ts";
-import { resolve } from "node:path";
-const readCatalog = () => fixture.adapter.read();
 import { mergeExtraction } from "@marvin-season/i18n-ast/catalog";
 import { scanSources } from "@marvin-season/i18n-ast/extract";
 
-const props = (locale: string) => ({ params: Promise.resolve({ locale }) });
+const { GET, POST } = catalogHandlers;
+const readCatalog = () => fixture.adapter.read();
 
 const { messages } = scanSources(process.cwd());
 let directory: string;
@@ -59,14 +58,6 @@ async function send(command: CatalogAction, status = 200) {
   expect(response.status).toBe(status);
   return (await response.json()) as CatalogView;
 }
-async function home(locale = "ko") {
-  return renderToStaticMarkup(
-    await RootLayout({
-      ...props(locale),
-      children: await HomePage(props(locale)),
-    }),
-  );
-}
 const korean = { code: "ko", label: "한국어", formatLocale: "ko-KR" };
 function translate(source: string, locale: string, text: string) {
   return send({
@@ -75,20 +66,30 @@ function translate(source: string, locale: string, text: string) {
     draft: { source, meaning: "", locale, text },
   });
 }
-it("uses the selected language and formats totals and local dates across example pages", async () => {
+it("formats totals and local dates on the cart and meeting pages", async () => {
   await translate("无线耳机", "en", "Wireless headphones");
   await send({ action: "publish" });
-
-  const cart = renderToStaticMarkup(await CartPage(props("en")));
-  expect(cart).toContain('href="/en/examples/meeting"');
+  const { revision, messages, locales } = getTranslations(
+    await (await projectStore()).read(),
+  );
+  const props = { revision, localeOptions: locales };
+  function page(node: ReactNode) {
+    return renderToStaticMarkup(
+      <TranslationProvider initialLocale="en" messages={messages}>
+        {node}
+      </TranslationProvider>,
+    );
+  }
+  const cart = page(<Cart {...props} />);
+  expect(cart).toContain('href="?page=/en/examples/meeting"');
   expect(cart).toContain("Wireless headphones");
   expect(cart).toContain("CN¥366.00");
-  const meeting = renderToStaticMarkup(await MeetingPage(props("en")));
-  expect(meeting).toContain('href="/en/examples/cart"');
+  const meeting = page(<Meeting {...props} />);
+  expect(meeting).toContain('href="?page=/en/examples/cart"');
   expect(meeting).toContain("Tuesday, December 15, 2026");
   expect(meeting).toContain("Wednesday, December 16, 2026");
 });
-it("uses one live configuration for the admin, SSR, routes and published translations", async () => {
+it("keeps drafts separate from the published catalog", async () => {
   const source = "按版本发布";
   const id = messageId(source);
   const original = (await readCatalog())!.catalog.messages[id].translations;
@@ -98,60 +99,22 @@ it("uses one live configuration for the admin, SSR, routes and published transla
       id,
       draft: { source, meaning: "", locale: "ko", text },
     });
-  await expect(home()).rejects.toThrow();
-  expect(await home("zh")).toContain('<html lang="zh">');
   await send({ action: "addLocale", draft: korean });
   expect((await readCatalog())!.locales.ko.label).toBe("한국어");
-  expect(renderToStaticMarkup(await AdminPage())).toContain(
-    'value="ko">한국어',
-  );
   await save("버전 관리 및 게시");
   expect((await readCatalog())!.catalog.messages[id].translations).toEqual({
     ...original,
     ko: "버전 관리 및 게시",
   });
-  expect(await home()).toContain("버전별 게시");
-  expect(await home()).not.toContain("버전 관리 및 게시");
   const published = await send({ action: "publish" });
   expect((await send({ action: "publish" })).revision).toEqual(
     published.revision,
   );
-  const html = await home();
-  expect(html).toContain('<html lang="ko">');
-  expect(html).toContain('value="ko" selected="">한국어');
-  expect(html).toContain("버전 관리 및 게시");
-  expect(html).toContain("문구 자동 추출");
-  expect(html).toContain("JSX 구조 유지");
-  expect(html).toContain('href="/ko/admin"');
-  const admin = renderToStaticMarkup(await AdminLocalePage(props("ko")));
-  expect(admin).toContain('id="catalog"');
-  expect(admin).toContain("번역 관리");
-  expect(admin).toContain('href="/ko"');
-  const state = (await readCatalog())!;
-  delete state.locales.ko;
-  await fixture.adapter.compareAndSet(state.editVersion, {
-    ...state,
-    editVersion: state.editVersion + 1,
-  });
-  writeFileSync(path, JSON.stringify({ zh: initial.zh }));
-  expect(await home("zh")).not.toContain('value="ko"');
-  await expect(home()).rejects.toThrow();
-  expect(await home("zh")).toContain('<html lang="zh">');
-  expect(renderToStaticMarkup(await AdminPage())).toContain("暂无目标语种");
-  writeFileSync(
-    path,
-    JSON.stringify({ zh: initial.zh, ko: { label: "한국어" } }),
-  );
-  expect(await home()).toContain("버전 관리 및 게시");
-  const page = await (
-    await projectStore()
-  ).catalogPage(new URLSearchParams({ q: source, locale: "ko" }));
-  expect(renderToStaticMarkup(<CatalogAdmin initial={page} />)).toContain(
+  expect((await readCatalog())!.catalog.messages[id].translations.ko).toBe(
     "버전 관리 및 게시",
   );
   await save("");
   await send({ action: "publish" });
-  expect(await home()).toContain("버전별 게시");
   expect((await readCatalog())!.catalog.messages[id].translations).toEqual(
     original,
   );

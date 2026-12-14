@@ -1,10 +1,8 @@
-"use client";
-
-import Link, { usePathname, pageHref } from "./navigation.ts";
+import Link, { usePathname, pageHref } from "./navigation.tsx";
 import { House, ShoppingCart, CalendarClock } from "lucide-react";
 import { Trans, useTranslation } from "@marvin-season/i18n-ast";
 
-import type { DemoProps } from "./app/DemoPage.tsx";
+import type { DemoProps } from "./demo.ts";
 
 const cls = String.raw;
 const linkCls = cls`inline-flex min-h-10 items-center gap-2 border-b-2 border-transparent px-1 text-sm font-medium text-muted hover:text-accent aria-[current=page]:border-accent aria-[current=page]:text-accent`;
@@ -36,12 +34,11 @@ export default function DemoHeader({
             aria-labelledby="demo-language-label"
             value={language}
             onChange={(event) => {
-              const url = new URL(window.location.href);
               const nextPath = path.replace(
                 /^\/[^/]+/,
                 "/" + event.target.value,
               );
-              window.location.assign(pageHref(nextPath, url));
+              window.location.assign(pageHref(nextPath));
             }}
             className="rounded-lg border border-line bg-white px-3 py-2 min-h-10 font-medium max-w-[45vw]"
           >

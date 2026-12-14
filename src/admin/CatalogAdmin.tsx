@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useState } from "react";
 import { msg } from "@marvin-season/i18n-ast";
 import { messageId } from "@marvin-season/i18n-ast/core";
@@ -12,9 +11,9 @@ import {
   Pencil,
   LoaderCircle,
 } from "lucide-react";
-import { useRouter } from "../navigation.ts";
+import { useRouter } from "../navigation.tsx";
 import { defaults } from "../site-copy.ts";
-import type { DemoProps } from "../app/DemoPage.tsx";
+import type { DemoProps } from "../demo.ts";
 import { useAdminText } from "./text.ts";
 import { useCatalog, type Filter } from "./useCatalog.tsx";
 import type { Message } from "@marvin-season/i18n-ast/catalog";

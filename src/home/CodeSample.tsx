@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Trans, useTranslation } from "@marvin-season/i18n-ast";

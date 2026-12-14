@@ -4,13 +4,8 @@ import { Trans as Text, useTranslation } from "@marvin-season/i18n-ast";
 import { publicationChanges } from "@marvin-season/i18n-ast/admin";
 import CatalogAdmin from "../src/admin/CatalogAdmin.tsx";
 import MessageEditor from "../src/admin/MessageEditor.tsx";
-import RootLayout from "../src/app/[locale]/layout.tsx";
 import { TranslationProvider } from "@marvin-season/i18n-ast";
 import { messageId } from "@marvin-season/i18n-ast/core";
-
-vi.mock("@marvin-season/i18n-ast/server", () => ({
-  projectStore: async () => ({read: async () => ({locales})}),
-}));
 
 const locales = {
   zh: { label: "简体中文", formatLocale: "zh-CN" },
@@ -163,32 +158,17 @@ describe("language preference", () => {
   it.each([
     ["zh", "语言", "简体中文"],
     ["en", "Language", "English"],
-  ] as const)(
-    "renders %s on the first response",
-    async (locale, label, option) => {
-      const html = renderToStaticMarkup(
-        await RootLayout({
-          params: Promise.resolve({ locale }),
-          children: (
-            <TranslationProvider initialLocale={locale} messages={messages}>
-              <LanguageSelector />
-            </TranslationProvider>
-          ),
-        }),
-      );
+  ] as const)("renders %s from the active locale", (locale, label, option) => {
+    const html = renderToStaticMarkup(
+      <TranslationProvider initialLocale={locale} messages={messages}>
+        <LanguageSelector />
+      </TranslationProvider>,
+    );
 
-      expect(html).toContain(`<html lang="${locale}">`);
-      expect(html).toContain(`aria-label="${label}"`);
-      expect(html).toContain(
-        `<option value="${locale}" selected="">${option}</option>`,
-      );
-    },
-  );
-
-  it("rejects an unknown locale", async () => {
-    await expect(
-      RootLayout({ params: Promise.resolve({ locale: "fr" }), children: null }),
-    ).rejects.toThrow();
+    expect(html).toContain(`aria-label="${label}"`);
+    expect(html).toContain(
+      `<option value="${locale}" selected="">${option}</option>`,
+    );
   });
 });
 

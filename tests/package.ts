@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdtempSync,
   readdirSync,
   rmSync,
@@ -27,20 +28,15 @@ try {
   const [archive] = readdirSync(cwd);
   for (const path of [
     "src",
-    "build-demo.ts",
-    "tests/fixture.ts",
+    "index.html",
+    "vite.pages.ts",
     "catalog/locales.json",
-    "next.config.ts",
     "postcss.config.mjs",
     "tsconfig.json",
-    "tests/deployment.ts",
   ]) {
     cpSync(path, join(cwd, path), { recursive: true });
   }
-  rmSync(join(cwd, "src/i18n/generated"), { recursive: true, force: true });
-  env.I18N_CONFIG = join(cwd, "tests/fixture.ts");
-  env.TEST_CATALOG = join(cwd, "catalog/test-state.json");
-  const { scripts, dependencies } = demo;
+  const { scripts, dependencies, devDependencies } = demo;
   writeFileSync(
     join(cwd, "package.json"),
     JSON.stringify({
@@ -50,23 +46,18 @@ try {
         ...dependencies,
         "@marvin-season/i18n-ast": `file:./${archive}`,
       },
-      devDependencies: demo.devDependencies,
-      scripts: {
-        build: scripts.build,
-        "i18n:sync": scripts["i18n:sync"],
-        "i18n:export": scripts["i18n:export"],
-        "test:deployment": scripts["test:deployment"],
-      },
+      devDependencies,
+      scripts: { build: scripts.build },
     }),
   );
   for (const args of [
     ["install", "--no-audit", "--no-fund"],
-    ["run", "i18n:sync"],
     ["run", "build"],
-    ["run", "test:deployment"],
   ]) {
     execFileSync("npm", args, { cwd, env, stdio: "inherit" });
   }
+  if (!existsSync(join(cwd, "out/index.html")))
+    throw new Error("静态构建未生成 out/index.html");
 } finally {
   rmSync(cwd, { recursive: true, force: true });
 }

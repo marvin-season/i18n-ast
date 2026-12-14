@@ -42,7 +42,8 @@
   "devDependencies": {
     "@types/react": "^19.3.3",
     "typescript": "^6.0.3",
-    "@types/node": "^26.6.12"
+    "@types/node": "^26.6.12",
+    "next": "^16.5.1"
   },
   "dependencies": {
     "@babel/parser": "^8.1.6",

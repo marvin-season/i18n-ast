@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -12,8 +10,8 @@ import {
   Terminal,
 } from "lucide-react";
 import { msg, Trans, useTranslation } from "@marvin-season/i18n-ast";
-import type { DemoProps } from "./app/DemoPage.tsx";
-import Link, { pageHref } from "./navigation.ts";
+import type { DemoProps } from "./demo.ts";
+import Link, { pageHref } from "./navigation.tsx";
 import CodeSample from "./home/CodeSample.tsx";
 import FeatureStory from "./home/FeatureStory.tsx";
 

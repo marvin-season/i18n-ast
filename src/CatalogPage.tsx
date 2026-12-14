@@ -1,12 +1,10 @@
-"use client";
-
 import { ChevronDown, Globe } from "lucide-react";
 import { Trans, useTranslation } from "@marvin-season/i18n-ast";
 import type { CatalogView } from "@marvin-season/i18n-ast/admin";
-import Link, { pageHref } from "./navigation.ts";
+import Link, { pageHref } from "./navigation.tsx";
 import CatalogAdmin from "./admin/CatalogAdmin.tsx";
 import { AdminText } from "./admin/text.ts";
-import type { DemoProps } from "./app/DemoPage.tsx";
+import type { DemoProps } from "./demo.ts";
 
 const cls = String.raw;
 const wrap = cls`mx-auto flex min-h-16 max-w-[1184px] flex-wrap items-center justify-between gap-4 px-5 py-2 sm:px-8`;
@@ -36,9 +34,8 @@ export default function CatalogPage({
               value={language}
               className="h-9 max-w-36 cursor-pointer appearance-none rounded-lg border border-line bg-white pr-8 pl-8.5 text-sm"
               onChange={(event) => {
-                const url = new URL(window.location.href);
                 window.location.assign(
-                  pageHref("/" + event.target.value + "/admin", url),
+                  pageHref("/" + event.target.value + "/admin"),
                 );
               }}
             >

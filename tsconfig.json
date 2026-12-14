@@ -15,23 +15,11 @@
       "@/*": ["./src/*"]
     },
     "resolveJsonModule": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
     "types": ["node"],
     "allowJs": true,
     "incremental": true,
     "esModuleInterop": true
   },
-  "include": [
-    "next-env.d.ts",
-    "next.config.ts",
-    "src",
-    "tests",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
-  ],
+  "include": ["src", "tests"],
   "exclude": ["node_modules"]
 }
