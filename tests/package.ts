@@ -32,9 +32,10 @@ try {
   for (const path of [
     "src",
     "tests/fixture.ts",
-    "tests/catalog-file.test.ts",
+    "tests/catalog-sqlite.test.ts",
     "i18n.config.ts",
-    "scripts/catalog-file.ts",
+    "scripts/catalog-sqlite.ts",
+    "scripts/import-catalog.ts",
     "tests/sdk/management.test.ts",
     "tests/sdk/consumer.test.ts",
     "tests/sdk/extraction.test.ts",
@@ -59,12 +60,19 @@ try {
         "@marvin-season/i18n-ast": `file:./${archive}`,
       },
       devDependencies,
-      scripts: { build: scripts.build, test: scripts.test },
+      scripts: {
+        build: scripts.build,
+        test: scripts.test,
+        "i18n:import": scripts["i18n:import"],
+        "i18n:sync": scripts["i18n:sync"],
+      },
     }),
   );
   for (const args of [
     ["install", "--prefer-offline", "--no-audit", "--no-fund"],
     ["run", "test"],
+    ["run", "i18n:import"],
+    ["run", "i18n:sync"],
     ["run", "build"],
   ]) {
     execFileSync("npm", args, { cwd, env, stdio: "inherit" });
@@ -73,6 +81,8 @@ try {
     throw new Error("静态构建未生成 out/index.html");
   if (existsSync(join(cwd, "out/api/catalog")))
     throw new Error("静态站不应包含本地词库接口");
+  if (existsSync(join(cwd, "out/data/catalog.sqlite")))
+    throw new Error("静态站不应包含本地 SQLite 数据库");
   const home = readFileSync(join(cwd, "out/en/index.html"), "utf8");
   const admin = readFileSync(join(cwd, "out/en/admin/index.html"), "utf8");
   if (

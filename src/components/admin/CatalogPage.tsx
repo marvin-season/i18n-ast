@@ -155,7 +155,7 @@ export default function CatalogPage() {
         </div>
         <p className="mt-3 text-muted">
           {client
-            ? t("保存后将写入本地 catalog.json，开发站点会自动更新。")
+            ? t("保存后将写入本地 SQLite，开发站点会自动更新。")
             : t("修改仅在本页有效，离开或刷新前请导出 JSON。")}
         </p>
         {!edit && error && (
