@@ -1,9 +1,9 @@
 import { msg } from "@marvin-season/i18n-ast";
-import { defaults } from "../site-copy.ts";
+import { defaults } from "../../lib/site-copy.ts";
 import { useAdminText } from "./text.ts";
 import type { Candidate } from "@marvin-season/i18n-ast/admin";
 import { useContext, useRef, useState, useEffect } from "react";
-import { CatalogRequest } from "./request.ts";
+import { CatalogRequest } from "../../lib/catalog-request.ts";
 import { Copy, Archive, ArchiveRestore, Trash2, Save } from "lucide-react";
 import AdminDialog, { dirty } from "./AdminDialog.tsx";
 import type { Message } from "@marvin-season/i18n-ast/catalog";

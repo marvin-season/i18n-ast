@@ -16,6 +16,7 @@ const env = { ...process.env };
 for (const key of Object.keys(env)) {
   if (key.startsWith("I18N_") || key === "NODE_PATH") delete env[key];
 }
+env.NEXT_TELEMETRY_DISABLED = "1";
 env.PATH = env.PATH?.split(":")
   .filter((dir) => !dir.includes("node_modules"))
   .join(":");
@@ -28,9 +29,9 @@ try {
   const [archive] = readdirSync(cwd);
   for (const path of [
     "src",
-    "index.html",
-    "vite.pages.ts",
     "catalog/locales.json",
+    "next.config.ts",
+    "next-env.d.ts",
     "postcss.config.mjs",
     "tsconfig.json",
   ]) {

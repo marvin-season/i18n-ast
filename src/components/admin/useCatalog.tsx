@@ -9,17 +9,12 @@ import { defaultLocale } from "@marvin-season/i18n-ast/admin";
 import LocaleForm from "./LocaleForm.tsx";
 
 import { useContext, useEffect, useRef, useState } from "react";
-import { CatalogRequest } from "./request.ts";
+import { CatalogRequest } from "../../lib/catalog-request.ts";
 
 import type { CatalogAction, CatalogView } from "@marvin-season/i18n-ast/admin";
 import MessageEditor, { type EditorSelection } from "./MessageEditor.tsx";
 export type Filter = "all" | "missing" | "translated" | "pending" | "archived";
-export function useCatalog(
-  initial: CatalogView,
-  initialLocale = "",
-  onPublication?: (next: CatalogView) => void,
-  scope = "",
-) {
+export function useCatalog(initial: CatalogView, initialLocale = "") {
   const t = useAdminText();
   const request = useContext(CatalogRequest);
   const [catalog, setCatalog] = useState(initial);
@@ -68,15 +63,12 @@ export function useCatalog(
   const targets = Object.keys(catalog.locales).filter(
     (code) => code !== defaultLocale,
   );
-  const choice = onPublication ? initialLocale : selected;
-  const locale = targets.includes(choice) ? choice : targets[0];
+  const locale = targets.includes(selected) ? selected : targets[0];
   const label = catalog.locales[locale]?.label;
   const messages = Object.entries(catalog.messages);
   const revision = catalog.revision;
   const paging = catalog.paging;
   const active = messages.filter(([, m]) => !m.archived);
-  const filled =
-    paging?.filled ?? active.filter(([, m]) => m.translations[locale]).length;
   const hasFilters = Boolean(query.trim()) || filter !== "all";
   const total = paging?.total ?? active.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -89,13 +81,13 @@ export function useCatalog(
   const url =
     "/api/catalog?" +
     new URLSearchParams({
-      q: scope || query,
+      q: query,
       locale: locale ?? "",
-      filter: scope ? "all" : filter,
-      page: String(scope ? 1 : page),
-      size: String(scope ? 50 : pageSize),
+      filter,
+      page: String(page),
+      size: String(pageSize),
     });
-  const [loaded, setLoaded] = useState(!onPublication ? url : "");
+  const [loaded, setLoaded] = useState(url);
   const loading = url !== loaded;
   useEffect(() => {
     if (!loading) return;
@@ -182,15 +174,6 @@ export function useCatalog(
       const next: CatalogView = await response.json();
       setCatalog(next);
       setLoaded(url);
-      if (
-        onPublication &&
-        (command?.action === "addLocale" ||
-          command?.action === "release" ||
-          (command?.action === "publish" &&
-            next.revision?.version !== revision?.version))
-      ) {
-        onPublication(next);
-      }
       setPublishing(undefined);
       if (command?.action === "addLocale") {
         setSelected(Intl.getCanonicalLocales(command.draft.code)[0]);
@@ -328,7 +311,6 @@ export function useCatalog(
     publishing,
     setError,
     setNotice,
-    active,
     query,
     setQuery,
     filter,
@@ -348,8 +330,6 @@ export function useCatalog(
     locale,
     label,
     revision,
-    paging,
-    filled,
     hasFilters,
     total,
     pageCount,

@@ -2,8 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Trans as Text, useTranslation } from "@marvin-season/i18n-ast";
 import { publicationChanges } from "@marvin-season/i18n-ast/admin";
-import CatalogAdmin from "../src/admin/CatalogAdmin.tsx";
-import MessageEditor from "../src/admin/MessageEditor.tsx";
+import CatalogAdmin from "../src/components/admin/CatalogAdmin.tsx";
+import MessageEditor from "../src/components/admin/MessageEditor.tsx";
 import { TranslationProvider } from "@marvin-season/i18n-ast";
 import { messageId } from "@marvin-season/i18n-ast/core";
 

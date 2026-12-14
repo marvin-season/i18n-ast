@@ -10,10 +10,10 @@ import {
   Terminal,
 } from "lucide-react";
 import { msg, Trans, useTranslation } from "@marvin-season/i18n-ast";
-import type { DemoProps } from "./demo.ts";
-import Link, { pageHref } from "./navigation.tsx";
-import CodeSample from "./home/CodeSample.tsx";
-import FeatureStory from "./home/FeatureStory.tsx";
+import type { DemoProps } from "../../lib/demo.ts";
+import Link, { useRouter } from "../../lib/navigation.tsx";
+import CodeSample from "./CodeSample.tsx";
+import FeatureStory from "./FeatureStory.tsx";
 
 const lede = msg("用熟悉的 JSX 写组件，自动提取词条，在页面上完成翻译和发布。");
 const pitch = msg(
@@ -25,21 +25,26 @@ const cls = String.raw;
 const wrap = cls`mx-auto max-w-[1184px] px-5 sm:px-8`;
 const navLink = cls`text-sm font-medium hover:text-accent`;
 
-export default function App(props: DemoProps) {
+export default function HomePage(props: DemoProps) {
   const version = props.revision;
+  const router = useRouter();
   const { language, changeLanguage, t } = useTranslation();
   const [copied, setCopied] = useState<boolean>();
   const codes = Object.keys(props.localeOptions);
 
   useEffect(() => {
     if (location.hash !== "#catalog") return;
-    location.replace(pageHref("/" + language + "/admin"));
-  }, [language]);
+    router.replace("/" + language + "/admin");
+  }, [language, router]);
 
   function select(next: string) {
     void changeLanguage(next);
     document.documentElement.lang = next;
-    history.replaceState(null, "", pageHref("/" + next) + location.hash);
+    router.replace(
+      location.hash === "#catalog"
+        ? "/" + next + "/admin"
+        : "/" + next + location.hash,
+    );
   }
 
   async function copy() {
@@ -189,11 +194,11 @@ export default function App(props: DemoProps) {
             className="mt-6 flex flex-wrap gap-x-4 gap-y-2"
           >
             {codes.map((code) => (
-              <a
+              <Link
                 key={code}
                 lang={code}
                 hrefLang={code}
-                href={pageHref("/" + code)}
+                href={"/" + code}
                 aria-current={language === code ? "page" : undefined}
                 className="inline-flex min-h-10 items-center text-sm text-muted hover:text-accent aria-[current=page]:font-medium aria-[current=page]:text-accent"
                 onClick={(event) => {
@@ -209,7 +214,7 @@ export default function App(props: DemoProps) {
                 }}
               >
                 {props.localeOptions[code].label}
-              </a>
+              </Link>
             ))}
           </nav>
         </aside>

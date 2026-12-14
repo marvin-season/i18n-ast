@@ -1,8 +1,8 @@
-import Link, { usePathname, pageHref } from "./navigation.tsx";
+import Link, { usePathname, useRouter } from "../../lib/navigation.tsx";
 import { House, ShoppingCart, CalendarClock } from "lucide-react";
 import { Trans, useTranslation } from "@marvin-season/i18n-ast";
 
-import type { DemoProps } from "./demo.ts";
+import type { DemoProps } from "../../lib/demo.ts";
 
 const cls = String.raw;
 const linkCls = cls`inline-flex min-h-10 items-center gap-2 border-b-2 border-transparent px-1 text-sm font-medium text-muted hover:text-accent aria-[current=page]:border-accent aria-[current=page]:text-accent`;
@@ -12,6 +12,7 @@ export default function DemoHeader({
   localeOptions,
 }: DemoProps) {
   const { language } = useTranslation();
+  const router = useRouter();
   const path = usePathname();
   const home = path === "/" + language;
   const alternate = language === "en" ? "zh" : "en";
@@ -38,7 +39,7 @@ export default function DemoHeader({
                 /^\/[^/]+/,
                 "/" + event.target.value,
               );
-              window.location.assign(pageHref(nextPath));
+              router.push(nextPath);
             }}
             className="rounded-lg border border-line bg-white px-3 py-2 min-h-10 font-medium max-w-[45vw]"
           >
@@ -90,13 +91,13 @@ export default function DemoHeader({
           <Trans>会议时间</Trans>
         </Link>
         {home && localeOptions.en && (
-          <a
+          <Link
             className={linkCls + " ml-auto"}
-            href={pageHref("/" + alternate)}
+            href={"/" + alternate}
             hrefLang={alternate}
           >
             {localeOptions[alternate].label}
-          </a>
+          </Link>
         )}
       </nav>
     </>

@@ -9,6 +9,11 @@
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "jsx": "react-jsx",
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
     "strict": true,
     "skipLibCheck": true,
     "paths": {
@@ -20,6 +25,12 @@
     "incremental": true,
     "esModuleInterop": true
   },
-  "include": ["src", "tests"],
+  "include": [
+    "next-env.d.ts",
+    "src",
+    "tests",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
   "exclude": ["node_modules"]
 }

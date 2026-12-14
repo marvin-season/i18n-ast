@@ -6,7 +6,7 @@ import {
   type CatalogState,
   type LocaleOptions,
 } from "@marvin-season/i18n-ast/admin";
-import type { RequestCatalog } from "../admin/request.ts";
+import type { RequestCatalog } from "./catalog-request.ts";
 
 interface Database extends DBSchema {
   catalogs: { key: string; value: CatalogState };

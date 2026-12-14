@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Globe2 } from "lucide-react";
 import { Trans, useTranslation } from "@marvin-season/i18n-ast";
-import DemoHeader from "../../DemoHeader.tsx";
-import type { DemoProps } from "../../demo.ts";
+import DemoHeader from "../DemoHeader.tsx";
+import type { DemoProps } from "../../../lib/demo.ts";
 
 export default function Meeting(props: DemoProps) {
   return (

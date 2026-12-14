@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TranslationProvider } from "@marvin-season/i18n-ast";
-import Cart from "../src/examples/cart/Cart.tsx";
-import Meeting from "../src/examples/meeting/Meeting.tsx";
+import Cart from "../src/components/examples/cart/Cart.tsx";
+import Meeting from "../src/components/examples/meeting/Meeting.tsx";
 import type { CatalogAction, CatalogView } from "@marvin-season/i18n-ast/admin";
 import { messageId } from "@marvin-season/i18n-ast/core";
 import {
@@ -81,11 +81,11 @@ it("formats totals and local dates on the cart and meeting pages", async () => {
     );
   }
   const cart = page(<Cart {...props} />);
-  expect(cart).toContain('href="?page=/en/examples/meeting"');
+  expect(cart).toContain('href="/en/examples/meeting"');
   expect(cart).toContain("Wireless headphones");
   expect(cart).toContain("CN¥366.00");
   const meeting = page(<Meeting {...props} />);
-  expect(meeting).toContain('href="?page=/en/examples/cart"');
+  expect(meeting).toContain('href="/en/examples/cart"');
   expect(meeting).toContain("Tuesday, December 15, 2026");
   expect(meeting).toContain("Wednesday, December 16, 2026");
 });

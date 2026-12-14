@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Headphones, Notebook, Minus, Plus } from "lucide-react";
 import { Trans, useTranslation } from "@marvin-season/i18n-ast";
-import DemoHeader from "../../DemoHeader.tsx";
-import type { DemoProps } from "../../demo.ts";
+import DemoHeader from "../DemoHeader.tsx";
+import type { DemoProps } from "../../../lib/demo.ts";
 
 const cls = String.raw;
 const stepCls = cls`grid size-10 place-items-center rounded-lg border border-line bg-white enabled:hover:bg-accent-soft enabled:hover:text-accent`;

@@ -1,10 +1,9 @@
 import { ChevronDown, Globe } from "lucide-react";
 import { Trans, useTranslation } from "@marvin-season/i18n-ast";
-import type { CatalogView } from "@marvin-season/i18n-ast/admin";
-import Link, { pageHref } from "./navigation.tsx";
-import CatalogAdmin from "./admin/CatalogAdmin.tsx";
-import { AdminText } from "./admin/text.ts";
-import type { DemoProps } from "./demo.ts";
+import type { CatalogView, LocaleOptions } from "@marvin-season/i18n-ast/admin";
+import Link, { useRouter } from "../../lib/navigation.tsx";
+import CatalogAdmin from "./CatalogAdmin.tsx";
+import { AdminText } from "./text.ts";
 
 const cls = String.raw;
 const wrap = cls`mx-auto flex min-h-16 max-w-[1184px] flex-wrap items-center justify-between gap-4 px-5 py-2 sm:px-8`;
@@ -12,8 +11,12 @@ const wrap = cls`mx-auto flex min-h-16 max-w-[1184px] flex-wrap items-center jus
 export default function CatalogPage({
   initial,
   localeOptions,
-}: DemoProps & { initial: CatalogView }) {
+}: {
+  initial: CatalogView;
+  localeOptions: LocaleOptions;
+}) {
   const { language, t } = useTranslation();
+  const router = useRouter();
   return (
     <div className="min-h-screen bg-white text-ink">
       <header className="border-b border-line bg-paper">
@@ -34,9 +37,7 @@ export default function CatalogPage({
               value={language}
               className="h-9 max-w-36 cursor-pointer appearance-none rounded-lg border border-line bg-white pr-8 pl-8.5 text-sm"
               onChange={(event) => {
-                window.location.assign(
-                  pageHref("/" + event.target.value + "/admin"),
-                );
+                router.push("/" + event.target.value + "/admin");
               }}
             >
               {Object.keys(localeOptions).map((code) => (

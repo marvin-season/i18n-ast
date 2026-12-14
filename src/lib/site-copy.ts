@@ -23,7 +23,6 @@ const copy = [
     "Traduire cette page",
     "이 페이지 번역",
   ],
-  ["首页文案", "Homepage", "ホームの文言", "Page d’accueil", "홈 문구"],
   [
     "自动提取词条",
     "Automatic extraction",

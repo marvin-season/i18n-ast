@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 import { transformTrans } from "@marvin-season/i18n-ast/extract";
 
 export default defineConfig({
+  test: { setupFiles: ["tests/setup.ts"] },
   resolve: {
     alias: {
       "@": resolve("src"),

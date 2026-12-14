@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
 import { msg } from "@marvin-season/i18n-ast";
-import { messageId } from "@marvin-season/i18n-ast/core";
 import {
   History,
   RefreshCw,
@@ -11,9 +9,7 @@ import {
   Pencil,
   LoaderCircle,
 } from "lucide-react";
-import { useRouter } from "../navigation.tsx";
-import { defaults } from "../site-copy.ts";
-import type { DemoProps } from "../demo.ts";
+import { defaults } from "../../lib/site-copy.ts";
 import { useAdminText } from "./text.ts";
 import { useCatalog, type Filter } from "./useCatalog.tsx";
 import type { Message } from "@marvin-season/i18n-ast/catalog";
@@ -35,44 +31,9 @@ const emptyMessage: Message = {
 };
 const pageSizes = [10, 20, 50];
 
-type Home = DemoProps & {
-  language: string;
-  all: boolean;
-  setAll: (value: boolean) => void;
-  editing: string;
-  clear: () => void;
-};
-
-function Refresh() {
-  const router = useRouter();
-  useEffect(() => {
-    router.refresh();
-  }, [router]);
-  return null;
-}
-
-export default function CatalogAdmin({
-  initial,
-  home,
-}: {
-  initial: CatalogView;
-  home?: Home;
-}) {
+export default function CatalogAdmin({ initial }: { initial: CatalogView }) {
   const t = useAdminText();
-  const [refresh, setRefresh] = useState(0);
-  const [target, setTarget] = useState("");
-  const scoped = home && !home.all;
-  const c = useCatalog(
-    initial,
-    target || home?.language,
-    home
-      ? (next) => {
-          if (home.onPublication) home.onPublication();
-          else setRefresh(next.editVersion);
-        }
-      : undefined,
-    scoped ? "src/App.tsx" : "",
-  );
+  const c = useCatalog(initial);
   const {
     busy,
     loading,
@@ -97,26 +58,13 @@ export default function CatalogAdmin({
     startIndex,
     endIndex,
   } = c;
-  const version = revision?.version ?? home?.revision ?? 0;
+  const version = revision?.version ?? 0;
   const disabled = busy || loading;
-  useEffect(() => {
-    if (!home?.editing || disabled) return;
-    const id = messageId(home.editing);
-    const message = c.catalog.messages[id];
-    const frame = requestAnimationFrame(() => {
-      home.clear();
-      if (message && locale) edit({ id, message });
-      else document.getElementById("catalog")?.scrollIntoView();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [home, disabled, c.catalog, locale, edit]);
-  const Container = home ? "section" : "main";
   return (
-    <Container
+    <main
       id="catalog"
       className="mx-auto max-w-[1184px] scroll-mt-2 px-5 py-9 text-sm sm:px-8 lg:py-12"
     >
-      {refresh > 0 && <Refresh key={refresh} />}
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <h2 className="text-2xl font-semibold">{t(msg("词库管理"))}</h2>
@@ -160,58 +108,39 @@ export default function CatalogAdmin({
       </header>
       {dialogs}
       <div className="flex flex-wrap items-center gap-2 py-5">
-        {home && (
-          <div className="mr-auto inline-flex rounded-lg bg-paper p-1">
-            {[false, true].map((all) => (
-              <button
-                key={String(all)}
-                disabled={busy}
-                aria-pressed={home.all === all}
-                onClick={() => home.setAll(all)}
-                className="flex min-h-9 items-center gap-2 rounded-md px-3 text-muted hover:text-ink aria-pressed:bg-white aria-pressed:font-medium aria-pressed:text-accent aria-pressed:shadow-sm"
-              >
-                {all ? t(msg("全部词条")) : t(msg("首页文案"))}
-              </button>
-            ))}
-          </div>
-        )}
-        {!scoped && (
-          <>
-            <label className="relative min-w-40 flex-1">
-              <Search size={16} className="absolute top-3 left-3 text-muted" />
-              <input
-                type="search"
-                disabled={busy}
-                className={field + " pl-9"}
-                aria-label={t(msg("搜索词条"))}
-                placeholder={t(msg("搜索词条"))}
-                value={c.query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-            <label>
-              <select
-                className={field}
-                disabled={busy}
-                aria-label={t(msg("筛选"))}
-                value={c.filter}
-                onChange={(e) => {
-                  setFilter(e.target.value as Filter);
-                  setPage(1);
-                }}
-              >
-                <option value="all">{t(msg("全部词条"))}</option>
-                <option value="missing">{t(msg("待翻译"))}</option>
-                <option value="translated">{t(msg("已填写"))}</option>
-                <option value="pending">{t(msg("待发布"))}</option>
-                <option value="archived">{t(msg("已归档"))}</option>
-              </select>
-            </label>
-          </>
-        )}
+        <label className="relative min-w-40 flex-1">
+          <Search size={16} className="absolute top-3 left-3 text-muted" />
+          <input
+            type="search"
+            disabled={busy}
+            className={field + " pl-9"}
+            aria-label={t(msg("搜索词条"))}
+            placeholder={t(msg("搜索词条"))}
+            value={c.query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+        <label>
+          <select
+            className={field}
+            disabled={busy}
+            aria-label={t(msg("筛选"))}
+            value={c.filter}
+            onChange={(e) => {
+              setFilter(e.target.value as Filter);
+              setPage(1);
+            }}
+          >
+            <option value="all">{t(msg("全部词条"))}</option>
+            <option value="missing">{t(msg("待翻译"))}</option>
+            <option value="translated">{t(msg("已填写"))}</option>
+            <option value="pending">{t(msg("待发布"))}</option>
+            <option value="archived">{t(msg("已归档"))}</option>
+          </select>
+        </label>
         <div className="flex min-w-0 items-center gap-2">
           <Languages size={18} className="shrink-0 text-muted" />
           <select
@@ -220,8 +149,7 @@ export default function CatalogAdmin({
             disabled={busy || !locale}
             value={locale ?? ""}
             onChange={(e) => {
-              if (home) setTarget(e.target.value);
-              else c.setSelected(e.target.value);
+              c.setSelected(e.target.value);
               setPage(1);
             }}
           >
@@ -383,10 +311,10 @@ export default function CatalogAdmin({
                   className="px-4 py-12 text-center text-muted max-sm:block"
                   role="cell"
                 >
-                  {!scoped && hasFilters
+                  {hasFilters
                     ? t(msg("没有符合筛选条件的词条。"))
                     : t(msg("暂无词条"))}
-                  {!scoped && hasFilters && (
+                  {hasFilters && (
                     <button
                       type="button"
                       className="mx-auto mt-3 block min-h-9 rounded-md px-3 font-medium text-accent hover:bg-accent-soft"
@@ -404,64 +332,54 @@ export default function CatalogAdmin({
             )}
           </tbody>
         </table>
-        {!scoped && (
-          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
-            <p className="text-muted tabular-nums" aria-live="polite">
-              {home ? (
-                <>
-                  {total ? startIndex + 1 : 0}–{endIndex} / {total} ·{" "}
-                  {t(msg("已填写"))} {c.filled}/
-                  {c.paging?.active ?? c.active.length}
-                </>
-              ) : total ? (
-                `第 ${startIndex + 1}–${endIndex} 条，共 ${total} 条`
-              ) : (
-                "共 0 条"
-              )}
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label={t(msg("每页条数"))}
-                className="min-h-10 rounded-lg border border-line px-2"
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-              >
-                {pageSizes.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-              {pageCount > 1 && (
-                <>
-                  <button
-                    className={secondaryButton}
-                    aria-controls="catalog-table"
-                    disabled={disabled || currentPage === 1}
-                    onClick={() => goToPage(currentPage - 1)}
-                  >
-                    {t(msg("上一页"))}
-                  </button>
-                  <span>
-                    {currentPage} / {pageCount}
-                  </span>
-                  <button
-                    className={secondaryButton}
-                    aria-controls="catalog-table"
-                    disabled={disabled || currentPage === pageCount}
-                    onClick={() => goToPage(currentPage + 1)}
-                  >
-                    {t(msg("下一页"))}
-                  </button>
-                </>
-              )}
-            </div>
-          </footer>
-        )}
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
+          <p className="text-muted tabular-nums" aria-live="polite">
+            {total
+              ? `第 ${startIndex + 1}–${endIndex} 条，共 ${total} 条`
+              : "共 0 条"}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label={t(msg("每页条数"))}
+              className="min-h-10 rounded-lg border border-line px-2"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+            >
+              {pageSizes.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+            {pageCount > 1 && (
+              <>
+                <button
+                  className={secondaryButton}
+                  aria-controls="catalog-table"
+                  disabled={disabled || currentPage === 1}
+                  onClick={() => goToPage(currentPage - 1)}
+                >
+                  {t(msg("上一页"))}
+                </button>
+                <span>
+                  {currentPage} / {pageCount}
+                </span>
+                <button
+                  className={secondaryButton}
+                  aria-controls="catalog-table"
+                  disabled={disabled || currentPage === pageCount}
+                  onClick={() => goToPage(currentPage + 1)}
+                >
+                  {t(msg("下一页"))}
+                </button>
+              </>
+            )}
+          </div>
+        </footer>
       </div>
-    </Container>
+    </main>
   );
 }

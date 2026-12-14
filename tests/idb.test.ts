@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { openDB } from "idb";
 import { expect, test } from "vitest";
 import { messageId } from "@marvin-season/i18n-ast/core";
-import { openCatalog } from "../src/static/catalog.ts";
+import { openCatalog } from "../src/lib/catalog.ts";
 import locales from "../catalog/locales.json";
 
 const source = "首页";
