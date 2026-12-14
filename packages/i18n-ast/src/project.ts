@@ -1,12 +1,6 @@
-import { randomUUID } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import type { CatalogAdapter } from "./catalog-store.ts";
 import { z } from "zod";
 import type { InitOptions } from "i18next";
 
@@ -39,18 +33,19 @@ const schema = z.object({
   ),
   src: z.string().min(1).optional(),
   out: z.string().min(1).optional(),
-  sqlite: z.boolean().optional(),
-  dataDir: z.string().min(1).optional(),
+  adapter: z
+    .custom<CatalogAdapter>((value) => {
+      const adapter = value as Partial<CatalogAdapter> | undefined;
+      return (
+        typeof adapter?.read === "function" &&
+        typeof adapter.compareAndSet === "function"
+      );
+    }, "adapter 需要实现 read 和 compareAndSet。")
+    .optional(),
   revision: z.number().int().nonnegative().optional(),
 });
 
 export type I18nConfig = z.input<typeof schema>;
-
-function save(path: string, value: unknown) {
-  const tmp = path + "." + randomUUID() + ".tmp";
-  writeFileSync(tmp, JSON.stringify(value, null, 2) + "\n", { flag: "wx" });
-  renameSync(tmp, path);
-}
 
 export function configure(input: I18nConfig) {
   const config = schema.parse(input);
@@ -60,27 +55,15 @@ export function configure(input: I18nConfig) {
     if (!Object.hasOwn(config.locales, code))
       throw new Error("i18n.config.ts 的 locales 缺少语种：" + code);
   }
-  if (config.revision !== undefined)
-    process.env.I18N_REVISION ??= String(config.revision);
-  if (!config.sqlite) return config;
-  process.env.I18N_DATA_DIR ??= config.dataDir ?? "data";
-  const file = resolve(
-    process.env.I18N_LOCALES ||
-      resolve(process.env.I18N_DATA_DIR, "locales.json"),
-  );
-  const managed = file + ".managed";
-  const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
-  const current = existsSync(file) ? read(file) : {};
-  const previous = existsSync(managed)
-    ? z.array(z.string()).parse(read(managed))
-    : [];
-  // Only remove presets formerly owned by this config. Keep admin additions.
-  const extra = { ...current };
-  const codes = Object.keys(config.locales);
-  for (const code of [...previous, ...codes]) delete extra[code];
-  const next = { ...config.locales, ...extra };
-  mkdirSync(dirname(file), { recursive: true });
-  if (JSON.stringify(current) !== JSON.stringify(next)) save(file, next);
-  if (JSON.stringify(previous) !== JSON.stringify(codes)) save(managed, codes);
   return config;
+}
+
+export async function loadProject() {
+  const file = resolve(
+    /* turbopackIgnore: true */ process.env.I18N_CONFIG ?? "i18n.config.ts",
+  );
+  if (!process.env.I18N_CONFIG && !existsSync(file)) return;
+  // Load the host's config from disk even when the SDK is bundled by Next.js.
+  const load = process.getBuiltinModule("node:module").createRequire(file);
+  return configure(load(file).default);
 }

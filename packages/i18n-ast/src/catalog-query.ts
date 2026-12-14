@@ -1,7 +1,5 @@
-import {
-  publicationChanges,
-  type CatalogView,
-} from "@marvin-season/i18n-ast/admin";
+import { publicationChanges } from "./changes.ts";
+import type { CatalogView } from "./catalog-view.ts";
 
 export function queryPage(
   view: CatalogView,
@@ -39,8 +37,30 @@ export function queryPage(
       Math.floor(Number(params.get("page"))) || 1,
     ),
   );
+  const ids = matches.slice((page - 1) * size, page * size).map(([id]) => id);
+  const editing = params.get("editing");
+  const keys =
+    editing && Object.hasOwn(view.messages, editing) ? [...ids, editing] : ids;
+  function select<T>(table: Record<string, T>) {
+    return Object.fromEntries(
+      keys
+        .filter((key) => Object.hasOwn(table, key))
+        .map((key) => [key, table[key]]),
+    );
+  }
+  const revision = view.revision;
   return {
     ...view,
+    messages: select(view.messages),
+    revision: revision && {
+      version: revision.version,
+      translations: Object.fromEntries(
+        Object.entries(revision.translations).map(([code, table]) => [
+          code,
+          select(table),
+        ]),
+      ),
+    },
     paging: {
       locale,
       page,
@@ -51,7 +71,7 @@ export function queryPage(
         (sum, row) => sum + row.total,
         0,
       ),
-      ids: matches.slice((page - 1) * size, page * size).map(([id]) => id),
+      ids,
     },
   };
 }

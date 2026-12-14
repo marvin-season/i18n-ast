@@ -19,11 +19,13 @@ flowchart LR
     Scan --> Build[Vite 构建]
     UI[首页词库管理] --> API[Next.js 词库 API]
     UI --> Local[浏览器词库适配器]
-    Sync --> SQLite[SQLite 草稿与快照]
-    API --> SQLite
-    Build --> IDB[IndexedDB 草稿与快照]
-    Local --> IDB
-    SQLite --> Next[Next.js 页面]
+    Sync --> Store[SDK 词库操作]
+    API --> Store
+    Build --> Local
+    Local --> Store
+    Store --> Adapter[宿主提供的存储]
+    Store --> IDB[IndexedDB]
+    Adapter --> Next[Next.js 页面]
     IDB --> Static[静态页面]
     Copy[示例内置译文] --> Next
     Copy --> Static
@@ -37,7 +39,7 @@ flowchart LR
 
 ## 页面语言和资源读取
 
-- Next.js 用首段路径选择语言，按运行时语种配置校验并设置 `<html lang>`。原文来自导出资源，目标语种默认读最新 SQLite 快照。指定固定版本时读取导出文件中的该版本。见 [语种校验](src/app/page-locales.ts)、[页面布局](src/app/%5Blocale%5D/layout.tsx) 和 [资源读取](packages/i18n-ast/src/server.ts)。
+- Next.js 用首段路径选择语言，按运行时语种配置校验并设置 `<html lang>`。原文来自导出资源，目标语种默认读宿主存储的最新发布快照。指定固定版本时读取导出文件中的该版本。见 [语种校验](src/app/page-locales.ts)、[页面布局](src/app/%5Blocale%5D/layout.tsx) 和 [资源读取](packages/i18n-ast/src/server.ts)。
 - 静态站读取 `?page=` 中的路径，默认 `/zh`，并将未知语种跳回中文。它用构建时扫描结果生成原文表，从 IndexedDB 读取语种和最近发布的快照。见 [Vite 配置](vite.pages.ts) 和 [静态入口](src/static/main.tsx)。
 - 两种部署都将内置译文叠加到页面资源中。已发布的词条优先，其次是内置译文，最后是中文原文。内置译文覆盖英、日、法、韩的部分文案。见 [示例内置译文](src/site-copy.ts)。
 - 首页在客户端切换语言并更新 URL 和 `<html lang>`。购物车和会议页切换时用同一子路径打开新语种页面。Next.js 首页按路径语种生成 canonical，按当前语种配置生成 hreflang，标题和描述使用内置译文。见 [首页](src/App.tsx)、[示例导航](src/DemoHeader.tsx) 和 [首页元数据](src/app/home-metadata.ts)。

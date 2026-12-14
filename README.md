@@ -10,14 +10,14 @@
 
 推送到 `master` 后，GitHub Actions 自动运行测试、构建静态站点并部署到 Pages。也可以在 Actions 中手动运行 GitHub Pages 工作流。
 
-安装依赖后，在项目根目录选择构建适配器。默认的 `pnpm build` 使用 Next.js 和 SQLite。`idb` 使用 Vite 生成纯静态站点，无需部署 API。
+安装依赖后，在项目根目录选择构建适配器。未配置存储时，`pnpm build` 默认使用 IndexedDB 和 Vite，生成无需部署 API 的静态站点。
 
 ```sh
 I18N_ADAPTER=idb pnpm build
 pnpm exec vite preview --outDir out
 ```
 
-将 `out/` 目录的内容作为 GitHub Pages 发布产物。站点使用相对资源路径和 `?page=` 查询参数，支持从仓库子目录直接访问或刷新。旧地址 `?page=/admin` 会跳到 `?page=/zh#catalog`。`I18N_ADAPTER` 只选择示例的构建方式。本仓库的 `pnpm dev` 和词库脚本使用 SQLite。
+将 `out/` 目录的内容作为 GitHub Pages 发布产物。站点使用相对资源路径和 `?page=` 查询参数，支持从仓库子目录直接访问或刷新。旧地址 `?page=/admin` 会跳到 `?page=/zh#catalog`。`I18N_ADAPTER=idb` 可强制使用浏览器存储。
 
 静态构建使用扫描结果、`catalog/locales.json` 和示例内置译文。初始词库为 v0，页面优先显示已有的内置译文，其余文案显示中文原文。访客新增的语种、译文草稿和发布历史保存在当前浏览器的 IndexedDB 中。发布后，当前页面会读取新版本，其他示例页在下次打开或刷新时读取。更新站点时按词条 ID 合并引用并保留本地编辑。清除站点数据会丢失本地词库。
 
@@ -30,7 +30,7 @@ pnpm install
 pnpm i18n-setup
 ```
 
-安装时编译 SDK。第二条命令先同步源码到 SQLite，再导出资源并启动 Next.js。后续可直接执行 `pnpm dev`。默认访问 [中文首页](http://127.0.0.1:3000/zh)。
+安装时编译 SDK。未配置适配器时，第二条命令启动 Vite，访问 [中文首页](http://127.0.0.1:3000/?page=/zh)。配置了自定义存储后，该命令同步源码、导出资源并启动 Next.js。后续可执行 `pnpm dev`。下表为 Next.js 路径，静态模式在路径前加 `?page=`。
 
 | 页面     | 示例地址               | 可以验证的内容                                         |
 | -------- | ---------------------- | ------------------------------------------------------ |
@@ -45,20 +45,14 @@ pnpm i18n-setup
 
 1. 在首页点击“翻译本页”，将词库的目标语种选为 English，然后打开“自动提取词条”的编辑表单。
 2. 填入 `Extract strings`，点击“保存词条”保存草稿。点击“发布词库”，核对各语种的变更后确认发布。切换到英文首页查看新译文，中文首页继续显示原文。
-3. 切换到“全部词条”可搜索购物车、会议等页面的文案。修改本地源码后，运行 `pnpm i18n:sync` 同步引用，再用 `pnpm i18n:check` 检查词库是否与源码一致。
+3. 切换到“全部词条”可搜索购物车、会议等页面的文案。修改本地源码后，静态模式重启开发服务，Next.js 模式运行 `pnpm i18n:sync` 同步引用，再用 `pnpm i18n:check` 检查词库是否与源码一致。
 
 ## 存储与部署
 
-根应用使用 SQLite 和 [语种文件](catalog/locales.json)。该示例通过 CLI 参数选择 SQLite，未使用第三方指南中的可选项目配置。后台添加语种会更新生效中的语种文件。首次使用的数据库没有历史译文。
+无配置时示例使用 [IndexedDB](src/static/catalog.ts)。要使用 Next.js，在根目录提供带 `adapter` 的 `i18n.config.ts`，见 [存储接口说明](packages/i18n-ast/README.md#在线词库)。也可用 `I18N_CONFIG` 指定配置路径。示例自动选择 custom 模式。使用方自行选择数据库和驱动。
 
-| 设置                      | 用途                                                                               |
-| ------------------------- | ---------------------------------------------------------------------------------- |
-| `I18N_DATA_DIR`           | 指定持久目录，保存 i18n.sqlite 和 locales.json。首次缺少语种文件时从仓库配置初始化 |
-| `I18N_DB`、`I18N_LOCALES` | 分别覆盖数据库和语种文件路径。默认数据库为 data/i18n.sqlite                        |
-| `I18N_REVISION`           | 构建时指定发布版本，0 表示只用原文。未设置时页面读取最新发布版本                   |
-| `I18N_ORIGIN`             | 首页 canonical 和 hreflang 的站点来源，如 https://example.org                      |
-
-同步、构建和运行应使用同一套数据路径。备份数据库和语种文件，多个实例需共享支持 SQLite 文件锁的可写存储。执行 `pnpm build` 后用 `pnpm start` 启动。开发和构建都会自动导出 `src/i18n/generated/messages.json`，也可单独运行 `pnpm i18n:export`。请勿手工修改生成文件。
+- `pnpm build` 和 `pnpm start` 使用同一模式和配置。Next.js 开发与构建自动导出 `src/i18n/generated/messages.json`。可用 `I18N_REVISION` 固定导出的发布版本，0 表示只导出原文。用 `I18N_ORIGIN` 设置首页 canonical 和 hreflang 的站点来源。
+- CLI 无法读取浏览器的 IndexedDB。无适配器时 `pnpm i18n:sync`、`pnpm i18n:check`、`pnpm i18n:export` 使用独立的 catalog.json 文件流程。
 
 ## 仓库与本地联调
 

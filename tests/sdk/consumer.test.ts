@@ -10,25 +10,19 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  catalogPage,
-  executeCatalogAction,
-  getTranslations,
-  previewPublication,
-} from "@marvin-season/i18n-ast/server";
+import { getTranslations, projectStore } from "@marvin-season/i18n-ast/server";
 
 const bin = resolve("node_modules/.bin/i18n-ast");
 let directory: string;
 beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), "i18n-consumer-"));
-  for (const name of [
-    "I18N_DB",
-    "I18N_DATA_DIR",
-    "I18N_LOCALES",
-    "I18N_REVISION",
-  ])
-    vi.stubEnv(name, undefined);
-  vi.spyOn(process, "cwd").mockReturnValue(directory);
+  vi.stubEnv("TEST_CATALOG", join(directory, "state.json"));
+  vi.stubEnv("I18N_CONFIG", resolve("tests/fixture.ts"));
+  vi.stubEnv("I18N_REVISION", undefined);
+  writeFileSync(
+    join(directory, "locales.json"),
+    JSON.stringify({ zh: { label: "中文" }, en: { label: "English" } }),
+  );
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -39,49 +33,58 @@ function cli(...args: string[]) {
   execFileSync(bin, args, { cwd: directory, stdio: "pipe" });
 }
 
-it("loads i18n.config.ts and preserves admin locales when presets change", () => {
+it("loads i18n.config.ts and preserves admin locales when presets change", async () => {
   mkdirSync(join(directory, "app"));
-  mkdirSync(join(directory, "storage"));
-  const file = join(directory, "storage/locales.json");
-  writeFileSync(file, JSON.stringify({ fr: { label: "Français" } }));
+  const file = join(directory, "i18n.config.ts");
+  vi.stubEnv("I18N_CONFIG", file);
+  const fixture = resolve("tests/fixture.ts");
   function configure(code: string) {
     writeFileSync(
       join(directory, "i18n.config.ts"),
-      `export default {
+      `import fixture from '${fixture}'; export default {
         sourceLocale: "zh", defaultLocale: "${code}",
         locales: { zh: { label: "中文" }, ${code}: { label: "${code}" } },
-        sqlite: true, src: "app", dataDir: "storage", out: "build/messages.json"
+        adapter: fixture.adapter, src: "app", out: "build/messages.json"
       } as const;`,
     );
   }
   configure("en");
   cli("scan");
-  expect(existsSync(join(directory, "storage/i18n.sqlite"))).toBe(true);
+  const store = await projectStore();
+  await store.executeCatalogAction(
+    {
+      action: "addLocale",
+      draft: { code: "fr", label: "Français", formatLocale: "fr" },
+    },
+    0,
+  );
   configure("de");
   cli("export");
   expect(existsSync(join(directory, "build/messages.json"))).toBe(true);
-  expect(Object.keys(JSON.parse(readFileSync(file, "utf8")))).toEqual([
-    "zh",
-    "de",
-    "fr",
-  ]);
+  expect(
+    Object.keys(
+      JSON.parse(readFileSync(join(directory, "build/messages.json"), "utf8"))
+        .messages,
+    ),
+  ).toEqual(["zh", "de", "fr"]);
 });
 
-it("uses one empty SQLite catalog across the CLI and server without app files", () => {
+it("shares the configured adapter across the CLI and server", async () => {
   mkdirSync(join(directory, "src"));
   writeFileSync(
     join(directory, "src/button.ts"),
     'import {useTranslation} from "@marvin-season/i18n-ast"; export function Label(){const {t}=useTranslation(); return t("保存");}',
   );
-  expect(() => cli("check", "--sqlite")).toThrow();
-  expect(existsSync(join(directory, "data"))).toBe(false);
-  cli("scan", "--sqlite");
-  cli("check", "--sqlite");
-  const page = catalogPage();
+  expect(() => cli("check")).toThrow();
+  expect(existsSync(join(directory, "state.json"))).toBe(false);
+  cli("scan");
+  cli("check");
+  const store = await projectStore();
+  const page = await store.catalogPage();
   expect(page.paging?.total).toBe(1);
   expect(Object.keys(page.locales)).toEqual(["zh", "en"]);
   const [id] = Object.keys(page.messages);
-  executeCatalogAction(
+  await store.executeCatalogAction(
     {
       action: "save",
       id,
@@ -89,15 +92,20 @@ it("uses one empty SQLite catalog across the CLI and server without app files", 
     },
     page.editVersion,
   );
-  expect(getTranslations().messages.en[id]).toBeUndefined();
-  executeCatalogAction({ action: "publish" }, previewPublication().editVersion);
-  expect(getTranslations().messages.en[id]).toBe("Save");
-  cli("export", "--sqlite", "--revision", "0");
+  expect(getTranslations(await store.read()).messages.en[id]).toBeUndefined();
+  cli("publish");
+  cli("scan");
+  expect(getTranslations(await store.read()).messages.en[id]).toBe("Save");
+  cli("export", "--revision", "0");
   const pinned = JSON.parse(
     readFileSync(join(directory, "messages.json"), "utf8"),
   );
-  expect(getTranslations(pinned).messages.en[id]).toBeUndefined();
-  expect(getTranslations(pinned).messages.zh[id]).toBe("保存");
+  expect(
+    getTranslations(await store.read(), pinned).messages.en[id],
+  ).toBeUndefined();
+  expect(getTranslations(await store.read(), pinned).messages.zh[id]).toBe(
+    "保存",
+  );
 });
 
 it("installs the project skill repeatedly and preserves local changes", () => {

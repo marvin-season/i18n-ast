@@ -27,6 +27,8 @@ try {
   const [archive] = readdirSync(cwd);
   for (const path of [
     "src",
+    "build-demo.ts",
+    "tests/fixture.ts",
     "catalog/locales.json",
     "next.config.ts",
     "postcss.config.mjs",
@@ -36,6 +38,8 @@ try {
     cpSync(path, join(cwd, path), { recursive: true });
   }
   rmSync(join(cwd, "src/i18n/generated"), { recursive: true, force: true });
+  env.I18N_CONFIG = join(cwd, "tests/fixture.ts");
+  env.TEST_CATALOG = join(cwd, "catalog/test-state.json");
   const { scripts, dependencies } = demo;
   writeFileSync(
     join(cwd, "package.json"),

@@ -9,7 +9,7 @@ import { TranslationProvider } from "@marvin-season/i18n-ast";
 import { messageId } from "@marvin-season/i18n-ast/core";
 
 vi.mock("@marvin-season/i18n-ast/server", () => ({
-  readLocales: () => locales,
+  projectStore: async () => ({read: async () => ({locales})}),
 }));
 
 const locales = {

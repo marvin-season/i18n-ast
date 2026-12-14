@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { openDB } from "idb";
 import { expect, test } from "vitest";
 import { messageId } from "@marvin-season/i18n-ast/core";
 import { openCatalog } from "../src/static/catalog.ts";
@@ -23,6 +24,7 @@ const save = (text: string) => ({
 });
 const post = (editVersion: number, command: unknown) => ({
   method: "POST",
+  headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ editVersion, command }),
 });
 
@@ -65,4 +67,40 @@ test("concurrent writes reject stale versions", async () => {
   expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
   a.close();
   b.close();
+});
+
+test("reopens a v1 database with drafts and admin locales but no preset metadata", async () => {
+  const db = await openDB("legacy", 1, {
+    upgrade(db) {
+      db.createObjectStore("catalogs");
+    },
+  });
+  await db.put(
+    "catalogs",
+    {
+      editVersion: 7,
+      locales: { ...locales, de: { label: "Deutsch", formatLocale: "de" } },
+      catalog: {
+        schemaVersion: 2,
+        revisions: [],
+        messages: {
+          [id]: {
+            ...sources.get(id),
+            archived: false,
+            translations: { en: "Home" },
+          },
+        },
+      },
+    },
+    "current",
+  );
+  db.close();
+  const store = await openCatalog("legacy", sources, locales);
+  const view = await store.read();
+  expect(view.locales.de.label).toBe("Deutsch");
+  expect(view.messages[id].translations.en).toBe("Home");
+  expect(
+    (await store.request("/", post(view.editVersion, save("Start")))).status,
+  ).toBe(200);
+  store.close();
 });

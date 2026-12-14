@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import type { LocaleOptions } from "@marvin-season/i18n-ast/admin";
 import { TranslationProvider } from "@marvin-season/i18n-ast";
 import {
-  getPageLocales,
+  getPageCatalog,
   pageLocale,
   type LocalePageProps,
 } from "./page-locales.ts";
@@ -20,9 +20,12 @@ export default async function renderDemoPage(
   App: ComponentType<DemoProps>,
   { params }: LocalePageProps,
 ) {
-  const localeOptions = getPageLocales();
   const initialLocale = await pageLocale(params);
-  const { revision, messages } = getTranslations(catalog, localeOptions);
+  const {
+    revision,
+    messages,
+    locales: localeOptions,
+  } = getTranslations(await getPageCatalog(), catalog);
 
   return (
     <TranslationProvider

@@ -9,8 +9,8 @@ import {
 import { createHash, randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { pathToFileURL } from "node:url";
-import { configure } from "./project.ts";
+import { loadProject } from "./project.ts";
+import { createCatalogStore } from "./catalog-store.ts";
 import {
   mergeExtraction,
   parseCatalog,
@@ -39,7 +39,6 @@ async function run() {
       src: { type: "string" },
       out: { type: "string" },
       catalog: { type: "string" },
-      sqlite: { type: "boolean" },
       revision: { type: "string" },
       locales: { type: "string" },
     },
@@ -56,10 +55,14 @@ async function run() {
     else {
       const installed = readFileSync(file, "utf8");
       if (installed !== skill) {
-        const originalV010 =
-          "f3ee0fd555431bd0d57d7131aee6e9aa7e9a61cb2d2e0a13fb33e3877679e87d";
+        const originalSkills = [
+          "f3ee0fd555431bd0d57d7131aee6e9aa7e9a61cb2d2e0a13fb33e3877679e87d",
+          "0aaa0fe31abe23ab0a60990f4b1aaafd7b4fd4c973147fe097a41fbd2638f289",
+        ];
         if (
-          createHash("sha256").update(installed).digest("hex") !== originalV010
+          !originalSkills.includes(
+            createHash("sha256").update(installed).digest("hex"),
+          )
         )
           throw new Error(file + " 已有本地修改，未覆盖。");
         writeOutput(file, skill);
@@ -73,60 +76,55 @@ async function run() {
     !["scan", "check", "publish", "export"].includes(command)
   )
     throw new Error(
-      "i18n-ast install-skill | scan|check|publish|export [--src src] [--catalog catalog.json | --sqlite] [--out file] [--locales locales.json] [--revision N]",
+      "i18n-ast install-skill | scan|check|publish|export [--src src] [--catalog catalog.json] [--out file] [--locales locales.json] [--revision N]",
     );
-  const file = resolve("i18n.config.ts");
-  const config = existsSync(file)
-    ? configure((await import(pathToFileURL(file).href)).default)
-    : undefined;
+  const config = await loadProject();
   values.src ??= config?.src ?? "src";
-  values.sqlite ??= !values.catalog && config?.sqlite;
   if (command === "export") values.out ??= config?.out;
-  if (
-    values.sqlite &&
-    (values.catalog || values.locales || (values.out && command !== "export"))
-  )
+  const store =
+    config?.adapter && !values.catalog
+      ? createCatalogStore(config.adapter, config.locales)
+      : undefined;
+  if (store && (values.locales || (values.out && command !== "export")))
     throw new Error(
-      "SQLite 使用 I18N_DB 和 I18N_LOCALES，只有 export 可指定 --out。",
+      "使用 adapter 时由项目配置提供语种，只有 export 可指定 --out。",
     );
 
   const { messages, diagnostics } = scanSources(process.cwd(), values.src);
   if (diagnostics.length) throw new Error(diagnostics.join("\n"));
   const path = values.catalog ?? "catalog.json";
-  const db = values.sqlite ? await import("./server/catalog-db.ts") : undefined;
   function apply(catalog: Catalog) {
     if (command === "scan") return mergeExtraction(catalog, messages);
     const changes = pendingChanges(catalog, messages);
     if (changes.length) throw new Error(changes.join("\n"));
     return command === "publish" ? publishCatalog(catalog) : catalog;
   }
-  if (db && (command === "scan" || command === "publish")) {
-    db.updateCatalog(apply);
+  if (store && (command === "scan" || command === "publish")) {
+    await store.updateCatalog(apply);
   } else {
-    const catalog: Catalog = db
-      ? command === "check"
-        ? db.inspectCatalog()
-        : db.readCatalog().catalog
-      : command === "scan" && !existsSync(path)
+    const state = await store?.readCatalog();
+    const catalog: Catalog =
+      state?.catalog ??
+      (command === "scan" && !existsSync(path)
         ? { schemaVersion: 2, messages: {}, revisions: [] }
-        : parseCatalog(readFileSync(path, "utf8"));
+        : parseCatalog(readFileSync(path, "utf8")));
     if (command === "export") {
       const out = values.out ?? "messages.json";
-      const locales = db
-        ? (await import("./server/locales.ts")).readLocales()
-        : values.locales
-          ? JSON.parse(readFileSync(values.locales, "utf8"))
-          : config?.locales;
-      const inputs = db
-        ? [
-            db.databasePath(),
-            (await import("./server/locales.ts")).configPath(),
-          ]
-        : [path, values.locales];
-      if (inputs.some((file) => file && resolve(file) === resolve(out)))
+      const locales = values.locales
+        ? JSON.parse(readFileSync(values.locales, "utf8"))
+        : (state?.locales ?? config?.locales);
+      if (
+        [
+          path,
+          values.locales,
+          process.env.I18N_CONFIG ?? "i18n.config.ts",
+        ].some((file) => file && resolve(file) === resolve(out))
+      )
         throw new Error("导出文件不能覆盖词库或语种配置。");
       const requested =
-        values.revision ?? (db ? process.env.I18N_REVISION : undefined);
+        values.revision ??
+        process.env.I18N_REVISION ??
+        config?.revision?.toString();
       const resources = resourcesFor(catalog, messages, requested, locales);
       writeOutput(out, JSON.stringify(resources, null, 2) + "\n");
     } else {

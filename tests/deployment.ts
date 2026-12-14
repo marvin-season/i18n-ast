@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { once } from "node:events";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -9,9 +9,13 @@ import type { CatalogAction } from "@marvin-season/i18n-ast/admin";
 
 const directory = mkdtempSync(join(tmpdir(), "i18n-deploy-"));
 const instances: ChildProcess[] = [];
-const env = { ...process.env, I18N_DATA_DIR: directory };
-for (const key of ["I18N_DB", "I18N_LOCALES", "I18N_ORIGIN"])
-  delete (env as NodeJS.ProcessEnv)[key];
+copyFileSync("catalog/locales.json", join(directory, "locales.json"));
+const env = {
+  ...process.env,
+  I18N_CONFIG: join(process.cwd(), "tests/fixture.ts"),
+  TEST_CATALOG: join(directory, "state.json"),
+};
+delete (env as NodeJS.ProcessEnv).I18N_ORIGIN;
 
 async function start() {
   const child = spawn(

@@ -67,9 +67,10 @@ export default function App() {
 
 ## 统一配置
 
-CLI 自动加载项目根目录 `i18n.config.ts` 的默认导出。下面的 Next.js 项目选择 SQLite。继续使用文件词库时省略 sqlite 和 dataDir。
+CLI 自动加载项目根目录 `i18n.config.ts` 的默认导出。下面的 Next.js 项目由宿主提供存储。继续使用文件词库时省略 adapter 和对应导入。
 
 ```ts
+import { adapter } from "./catalog-adapter.ts";
 import type { I18nConfig } from "@marvin-season/i18n-ast/next";
 
 export default {
@@ -83,14 +84,13 @@ export default {
     fallbackLng: "zh",
     react: { useSuspense: false },
   },
-  sqlite: true,
-  dataDir: "data",
+  adapter,
   src: "src",
   out: "src/messages.json",
 } satisfies I18nConfig;
 ```
 
-原文目前固定为 zh。预设须包含 zh 和 i18next.lng 指定的语言。显式 CLI 参数可以覆盖 src 和 out。SQLite 模式会同步预设到 locales.json，使用 locales.json.managed 记录上次预设的代码，保留后台新增的其他语种。
+原文目前固定为 zh。预设须包含 zh 和 i18next.lng 指定的语言。显式 CLI 参数可以覆盖 src 和 out。预设变更在读取时生效，同步时保留管理页新增的其他语种。
 
 将配置的 `i18next` 字段传给 TranslationProvider 的同名属性。它使用原生 InitOptions。initialLocale 和 fallbackLocale 分别优先于 lng 和 fallbackLng。未指定 supportedLngs 时按合并后的资源推导。后台译文按 messageId 合并到默认命名空间，覆盖同 ID 资源。SDK 的 t 使用生成的 ID 查询，不直接按原文键查询。
 
@@ -110,7 +110,7 @@ export default withI18n({}, i18n);
 ```tsx
 import { notFound } from "next/navigation";
 import { TranslationProvider } from "@marvin-season/i18n-ast";
-import { getTranslations } from "@marvin-season/i18n-ast/server";
+import { getTranslations, projectStore } from "@marvin-season/i18n-ast/server";
 import i18n from "../../../i18n.config";
 import { Cart } from "../../Cart";
 
@@ -118,7 +118,8 @@ export const dynamic = "force-dynamic";
 
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const { locales, messages } = getTranslations();
+  const store = await projectStore();
+  const { locales, messages } = getTranslations(await store.read());
   if (!Object.hasOwn(locales, locale)) notFound();
   return (
     <TranslationProvider initialLocale={locale} messages={messages} i18next={i18n.i18next}>
@@ -128,7 +129,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
 }
 ```
 
-路径切换时替换首段并保留子路径，导航链接使用相同前缀。根路径可重定向到预设语言。仅调用 changeLanguage 不会更新 URL。若配置含函数，在客户端包装组件中导入配置，避免跨服务端边界传函数。
+路径切换时替换首段并保留子路径，导航链接使用相同前缀。根路径可重定向到预设语言。仅调用 changeLanguage 不会更新 URL。若配置含函数，在客户端包装组件中仅导入独立的 i18next 选项，避免跨服务端边界传函数。
 
 ## 其他构建工具
 
@@ -151,16 +152,27 @@ export default {
 
 ## 在线词库
 
-未使用项目配置时，为 scan、check、publish、export 添加 `--sqlite`。首次扫描同步原文和引用。数据库默认位于 data/i18n.sqlite，语种优先读取已有 catalog/locales.json，否则初始化 data/locales.json。指定 I18N_DATA_DIR 后在该目录存放数据，I18N_DB 和 I18N_LOCALES 可分别覆盖路径。CLI 和应用进程应使用相同路径。
+宿主提供 `CatalogAdapter`，自行选择数据库、表结构和连接方式。从 `@marvin-season/i18n-ast/server` 或浏览器可用的 `@marvin-season/i18n-ast/admin` 导入 `CatalogAdapter`、`CatalogState` 和 `createCatalogStore`。
 
-从 `@marvin-season/i18n-ast/server` 使用以下 Node 接口。
+```ts
+interface CatalogAdapter {
+  read(): Promise<CatalogState | undefined>;
+  compareAndSet(expected: number | undefined, next: CatalogState): Promise<boolean>;
+}
+```
+
+- `read()` 读取一致的完整快照。仅在尚未初始化时返回 undefined，读取失败应抛错。快照包含 catalog（词条、引用、草稿和历史发布）、locales、editVersion 和可选的 presetCodes。请完整保存这些字段。
+- `compareAndSet` 需要原子操作。expected 为 undefined 时仅允许首次插入，否则只在当前 editVersion 等于 expected 时写入整个 next。成功返回 true，版本冲突返回 false，其他错误直接抛出。使用 next 自带的 editVersion，避免二次递增。发布版本和编辑版本分别计数。
+- 直接注入时调用 `const store = createCatalogStore(adapter, locales)`。Node 也可调用 `const store = await projectStore()`，和 CLI 共用项目根目录的 `i18n.config.ts`。可用 `I18N_CONFIG` 指定配置路径。配置由 Node 直接加载，请随服务部署配置及依赖，使用完整导入扩展名，避免顶层 await 和客户端导入存储代码。
+- 配置 adapter 后依次执行 scan、check、publish、export。显式传 `--catalog` 可切回文件流程。
 
 | 接口 | 用途 |
 | --- | --- |
-| getTranslations() | 获取 locales、messages 和 revision。默认使用最近发布的快照。传入固定版本的导出资源可锁定版本 |
-| catalogPage(params) | 分页读取草稿、引用和 editVersion，参数为 URLSearchParams |
-| executeCatalogAction(command, editVersion) | 添加语种、保存、归档、恢复、删除、发布或重新发布历史版本 |
-| candidates(id, locale)、previewPublication(version) | 查询候选译文、预览发布差异 |
-| catalogHandlers.GET / POST | 处理标准 Request 并返回 Response。GET 支持 locale、q、filter、page、size、preview、target、candidates。POST 传入 `{ command, editVersion }` |
+| getTranslations(await store.read(), resources) | 获取语种、最新发布译文和版本。可选的导出资源提供原文及固定版本 |
+| store.sync(sources) | 合并源码扫描结果，保留草稿与历史 |
+| store.catalogPage(params) | 分页读取草稿、引用和 editVersion，参数为 URLSearchParams |
+| store.executeCatalogAction(command, editVersion) | 添加语种、保存、归档、恢复、删除、发布或重新发布历史版本，返回写入后的状态 |
+| store.previewPublication(version) | 预览发布差异 |
+| store.catalogHandlers.GET / POST | 处理标准 Request 并返回 Response。GET 支持 locale、q、filter、page、size、preview、target、candidates。POST 使用 JSON 传入 `{ command, editVersion }`，冲突返回 409 |
 
-发生编辑冲突后刷新数据再确认操作。宿主提供管理 UI、路由和访问控制。`/admin` 子入口导出类型及预览工具，`/core` 提供 messageId、msg 和 validateTranslation。工具层可使用 `/catalog`、`/extract` 和 `/resources`。
+`/server` 也直接导出按项目配置加载的 catalogHandlers。发生编辑冲突后刷新数据再确认操作。宿主提供管理 UI、路由和访问控制。`/admin` 子入口导出类型及预览工具，`/core` 提供 messageId、msg 和 validateTranslation。工具层可使用 `/catalog`、`/extract` 和 `/resources`。

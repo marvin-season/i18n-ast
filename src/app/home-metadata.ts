@@ -1,4 +1,4 @@
-import { getPageLocales } from "./page-locales.ts";
+import { getPageCatalog } from "./page-locales.ts";
 import { defaults } from "../site-copy.ts";
 import { messageId } from "@marvin-season/i18n-ast/core";
 import type { Metadata } from "next";
@@ -20,7 +20,10 @@ export async function homeMetadata(locale: string): Promise<Metadata> {
     alternates: {
       canonical: `/${locale}`,
       languages: Object.fromEntries(
-        Object.keys(getPageLocales()).map((code) => [code, "/" + code]),
+        Object.keys((await getPageCatalog()).locales).map((code) => [
+          code,
+          "/" + code,
+        ]),
       ),
     },
   };

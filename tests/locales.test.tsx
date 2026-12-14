@@ -12,18 +12,14 @@ import CatalogAdmin from "../src/admin/CatalogAdmin.tsx";
 import RootLayout from "../src/app/[locale]/layout.tsx";
 import type { CatalogAction, CatalogView } from "@marvin-season/i18n-ast/admin";
 import { messageId } from "@marvin-season/i18n-ast/core";
-import {
-  catalogPage,
-  readCatalog,
-  updateCatalog,
-} from "@marvin-season/i18n-ast/server";
+import { projectStore } from "@marvin-season/i18n-ast/server";
+import fixture from "./fixture.ts";
+import { resolve } from "node:path";
+const readCatalog = () => fixture.adapter.read();
 import { mergeExtraction } from "@marvin-season/i18n-ast/catalog";
 import { scanSources } from "@marvin-season/i18n-ast/extract";
 
 const props = (locale: string) => ({ params: Promise.resolve({ locale }) });
-vi.mock("../src/i18n/generated/messages.json", () => ({
-  default: { pinned: false, revision: 0, messages: { zh: {} } },
-}));
 
 const { messages } = scanSources(process.cwd());
 let directory: string;
@@ -33,13 +29,15 @@ const initial = {
   en: { label: "English" },
   ja: { label: "日本語" },
 };
-beforeEach(() => {
+beforeEach(async () => {
   directory = mkdtempSync(join(tmpdir(), "i18n-locales-"));
   path = join(directory, "locales.json");
   writeFileSync(path, JSON.stringify(initial));
-  vi.stubEnv("I18N_LOCALES", path);
-  vi.stubEnv("I18N_DB", join(directory, "catalog.sqlite"));
-  updateCatalog((catalog) => mergeExtraction(catalog, messages));
+  vi.stubEnv("I18N_CONFIG", resolve("tests/fixture.ts"));
+  vi.stubEnv("TEST_CATALOG", join(directory, "state.json"));
+  await (
+    await projectStore()
+  ).updateCatalog((catalog) => mergeExtraction(catalog, messages));
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -47,8 +45,8 @@ afterEach(() => {
 });
 
 async function send(command: CatalogAction, status = 200) {
-  const { editVersion } = await GET(
-    new Request("http://localhost/api/catalog"),
+  const { editVersion } = await (
+    await GET(new Request("http://localhost/api/catalog"))
   ).json();
   const response = await POST(
     new Request("http://localhost/api/catalog", {
@@ -92,7 +90,7 @@ it("uses the selected language and formats totals and local dates across example
 it("uses one live configuration for the admin, SSR, routes and published translations", async () => {
   const source = "按版本发布";
   const id = messageId(source);
-  const original = readCatalog().catalog.messages[id].translations;
+  const original = (await readCatalog())!.catalog.messages[id].translations;
   const save = (text: string) =>
     send({
       action: "save",
@@ -102,10 +100,12 @@ it("uses one live configuration for the admin, SSR, routes and published transla
   await expect(home()).rejects.toThrow();
   expect(await home("zh")).toContain('<html lang="zh">');
   await send({ action: "addLocale", draft: korean });
-  expect(JSON.parse(readFileSync(path, "utf8")).ko.label).toBe("한국어");
-  expect(renderToStaticMarkup(AdminPage())).toContain('value="ko">한국어');
+  expect((await readCatalog())!.locales.ko.label).toBe("한국어");
+  expect(renderToStaticMarkup(await AdminPage())).toContain(
+    'value="ko">한국어',
+  );
   await save("버전 관리 및 게시");
-  expect(readCatalog().catalog.messages[id].translations).toEqual({
+  expect((await readCatalog())!.catalog.messages[id].translations).toEqual({
     ...original,
     ko: "버전 관리 및 게시",
   });
@@ -122,24 +122,34 @@ it("uses one live configuration for the admin, SSR, routes and published transla
   expect(html).toContain("문구 자동 추출");
   expect(html).toContain("JSX 구조 유지");
   expect(html).toContain("홈 문구");
+  const state = (await readCatalog())!;
+  delete state.locales.ko;
+  await fixture.adapter.compareAndSet(state.editVersion, {
+    ...state,
+    editVersion: state.editVersion + 1,
+  });
   writeFileSync(path, JSON.stringify({ zh: initial.zh }));
   expect(await home("zh")).not.toContain('value="ko"');
   await expect(home()).rejects.toThrow();
   expect(await home("zh")).toContain('<html lang="zh">');
-  expect(renderToStaticMarkup(AdminPage())).toContain("暂无目标语种");
+  expect(renderToStaticMarkup(await AdminPage())).toContain("暂无目标语种");
   writeFileSync(
     path,
     JSON.stringify({ zh: initial.zh, ko: { label: "한국어" } }),
   );
   expect(await home()).toContain("버전 관리 및 게시");
-  const page = catalogPage(new URLSearchParams({ q: source, locale: "ko" }));
+  const page = await (
+    await projectStore()
+  ).catalogPage(new URLSearchParams({ q: source, locale: "ko" }));
   expect(renderToStaticMarkup(<CatalogAdmin initial={page} />)).toContain(
     "버전 관리 및 게시",
   );
   await save("");
   await send({ action: "publish" });
   expect(await home()).toContain("버전별 게시");
-  expect(readCatalog().catalog.messages[id].translations).toEqual(original);
+  expect((await readCatalog())!.catalog.messages[id].translations).toEqual(
+    original,
+  );
 });
 
 it("rejects duplicate and invalid locales, unknown targets and broken placeholders", async () => {
@@ -165,7 +175,8 @@ it("clears one translation without changing other languages", async () => {
   await translate("自动提取词条", "en", "Automatic extraction");
   await send({ action: "publish" });
   const id = messageId("自动提取词条");
-  const { ja, ...others } = readCatalog().catalog.messages[id].translations;
+  const { ja, ...others } = (await readCatalog())!.catalog.messages[id]
+    .translations;
   expect(ja).toBe("自動抽出");
   await send({
     action: "save",
@@ -174,9 +185,11 @@ it("clears one translation without changing other languages", async () => {
   });
   await send({ action: "publish" });
   expect(
-    readCatalog().catalog.revisions.at(-1)?.translations.ja?.[id],
+    (await readCatalog())!.catalog.revisions.at(-1)?.translations.ja?.[id],
   ).toBeUndefined();
-  expect(readCatalog().catalog.messages[id].translations).toEqual(others);
+  expect((await readCatalog())!.catalog.messages[id].translations).toEqual(
+    others,
+  );
 });
 
 it("guards stale writes, merges retries, and rejects removed targets", async () => {
@@ -187,7 +200,7 @@ it("guards stale writes, merges retries, and rejects removed targets", async () 
     id,
     draft: { source, meaning: "", locale, text },
   });
-  const old = readCatalog().editVersion;
+  const old = (await readCatalog())!.editVersion;
   await send(save("en", "Demo"));
   for (const command of [
     save("en", "Other"),
@@ -204,7 +217,9 @@ it("guards stale writes, merges retries, and rejects removed targets", async () 
     expect(stale.status).toBe(409);
   }
   await send(save("ja", "デモ"));
-  expect(readCatalog().catalog.messages[id].translations).toMatchObject({
+  expect(
+    (await readCatalog())!.catalog.messages[id].translations,
+  ).toMatchObject({
     en: "Demo",
     ja: "デモ",
   });
@@ -219,20 +234,22 @@ it("guards stale writes, merges retries, and rejects removed targets", async () 
     },
     410,
   );
-  expect(readCatalog().catalog.messages[id].translations.en).toBe("Demo");
+  expect((await readCatalog())!.catalog.messages[id].translations.en).toBe(
+    "Demo",
+  );
 });
 
 it("paginates and finds candidates, compares versions and retains drafts", async () => {
   await translate("国际化演示", "en", "Internationalization demo");
   await send({ action: "publish" });
-  const get = (query: string) =>
-    GET(new Request("http://localhost/api/catalog?" + query)).json();
+  const get = async (query: string) =>
+    (await GET(new Request("http://localhost/api/catalog?" + query))).json();
   const page = await get("page=2&size=10");
   expect(page.paging.total).toBeGreaterThan(20);
   expect(Object.keys(page.messages)).toHaveLength(10);
   const source = "国际化演示！",
     id = messageId(source);
-  const base = readCatalog().catalog.revisions;
+  const base = (await readCatalog())!.catalog.revisions;
   const save = (text: string) =>
     send({
       action: "save",
@@ -257,7 +274,7 @@ it("paginates and finds candidates, compares versions and retains drafts", async
     compare.rows.find((r: { code: string }) => r.code === "en").details,
   ).toContainEqual(expect.objectContaining({ id, reason: "移除" }));
   await send({ action: "release", version: base.length });
-  const result = readCatalog().catalog;
+  const result = (await readCatalog())!.catalog;
   expect(result.revisions.slice(0, base.length)).toEqual(base);
   expect(result.revisions.at(-1)?.translations).toEqual(
     base.at(-1)?.translations,

@@ -4,15 +4,15 @@
 
 ## 工作区
 
-| 命令                                 | 检查目标                                                                           |
-| ------------------------------------ | ---------------------------------------------------------------------------------- |
-| `pnpm i18n:export`、`pnpm test`      | 先生成示例资源，再重建包并验证扫描、资源、SSR、管理页及 SQLite、IndexedDB 词库操作 |
-| `pnpm lint`                          | ESLint 检查                                                                        |
-| `pnpm i18n:check`                    | 源码和词库引用是否一致，不能据此判断所有语种都已翻译                               |
-| `pnpm i18n:benchmark`                | 在临时库比较查询数据量和耗时，结果与运行环境有关                                   |
-| `pnpm build`、`pnpm test:deployment` | 依次执行，验证生产服务、重启、双实例和历史版本恢复                                 |
-| `I18N_ADAPTER=idb pnpm build`        | 在 `out/` 生成 GitHub Pages 静态产物                                               |
-| `pnpm test:package`                  | 独立安装实际打包产物，执行扫描、生产构建和部署测试                                 |
+| 命令                                 | 检查目标                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| `pnpm test`                          | 重建包并验证扫描、资源、SSR、管理页及 自定义存储和 IndexedDB 词库操作         |
+| `pnpm lint`                          | ESLint 检查                                                                   |
+| `pnpm i18n:check`                    | 源码和词库引用是否一致，不能据此判断所有语种都已翻译                          |
+| `pnpm i18n:benchmark`                | 比较分页和完整视图的数据量及查询耗时，结果与运行环境有关                      |
+| `pnpm build`、`pnpm test:deployment` | 配置自定义适配器后依次执行，验证 Next.js 生产服务、重启、双实例和历史版本恢复 |
+| `I18N_ADAPTER=idb pnpm build`        | 在 `out/` 生成 GitHub Pages 静态产物                                          |
+| `pnpm test:package`                  | 独立安装实际打包产物，执行扫描、生产构建和部署测试                            |
 
 执行部署测试前不要固定 I18N_REVISION。测试使用临时数据目录。若需单独验证 Webpack，可在编译 SDK、同步词库并执行 `pnpm i18n:export` 后运行 `pnpm exec next build --webpack`，再运行部署测试。
 
